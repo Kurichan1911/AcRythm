@@ -1235,7 +1235,7 @@ MonoBehaviour:
   clock: {fileID: 1617131170}
   playerMoveScript: {fileID: 2111874062}
   bodyRenderer: {fileID: 58597475}
-  currentWeapon: {fileID: 11400000, guid: 530a91ad91ce6b14195d286344802a53, type: 2}
+  currentWeapon: {fileID: 11400000, guid: 3647bdffa5f488f4abd2dcedbeae87d9, type: 2}
   attackRange: 2
   attackDamage: 5
   attackBeats: 1
