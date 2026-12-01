@@ -19,9 +19,14 @@ public abstract class enemyBase : MonoBehaviour
     public double staggerEndDsp { get; private set; } = double.NegativeInfinity;
     public bool isStaggered => AudioSettings.dspTime < staggerEndDsp;
     public bool isDown { get; private set; }
+    public float currentHp => Mathf.Max(hp, 0f);
+    public float maximumHp => maxHp;
+    public double staggerDurationSec => clock != null ? staggerBeats * clock.secPerBeat : 0.0;
+    public float topWorldY => bodyCollider != null ? bodyCollider.bounds.max.y : transform.position.y + 1f;
 
     private float hp;
     private bool staggerShown; //崩れの見た目の間 true
+    private Collider bodyCollider;
 
     public abstract void ShowIdle();
     public abstract void ShowWindup();
@@ -33,6 +38,7 @@ public abstract class enemyBase : MonoBehaviour
     protected virtual void Start()
     {
         hp = maxHp;
+        bodyCollider = GetComponent<Collider>();
     }
 
     protected virtual void OnEnable()

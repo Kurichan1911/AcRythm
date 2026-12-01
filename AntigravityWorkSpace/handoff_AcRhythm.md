@@ -31,6 +31,7 @@
 ## 3. 技術前提
 
 - Unity 6000.5.2f1。**新 Input System をデバイスから直接読む**（`Keyboard.current`, `Mouse.current`, `Gamepad.current`）。`using UnityEngine.InputSystem;`
+  - 注意: Unity 6000.5 では `Object.GetInstanceID()` が廃止（CS0619 エラー）のため使用しないこと（参照キーが必要な場合はオブジェクト参照そのもの等を使う）。`com.unity.ugui`（`UnityEngine.UI`）は未導入のため、プロトタイプ HUD は IMGUI（`OnGUI` + `Texture2D.whiteTexture`）で描画している。
 - `CharacterController`、`ScriptableObject`、`[DefaultExecutionOrder]` を使用。
 - Inspector は interface フィールドをシリアライズできないため、共通窓口は **abstract な基底クラス**（`enemyBase`）にしている。
 - 拍の時計: `beatClock`（dspTime ベース）。`PlayScheduled` で startDelay 0.5 秒後に再生開始。
@@ -161,11 +162,12 @@
 | `playerInput.cs` | **W1 で新規作成済み**。`inputButton` + `[DefaultExecutionOrder(-10)]` の `playerInput`（`attack`: 左クリック/R1、`sub`: 右クリック/L1、`guard`: C/R2、`parry`: F/L2） |
 | `weaponData.cs` | **W2 で新規作成済み**。`weaponInputType` / `counterTrigger` / `weaponData : ScriptableObject`（`GetEffectiveBeats`、`OnValidate` 付き）。`Assets/Weapons/` に 5 種（直剣・短剣・盾剣・刀・大剣）作成済み |
 | `weaponRangeView.cs` | **W2.5 で新規作成済み**。プレイ中に現在武器の `attackRange` を足元のリング（`LineRenderer`）で可視化（範囲内に敵がいると色変化） |
-| `beatHud.cs` | **A4 で新規作成中**。画面下部中央に左右から中央へ収束する拍バー＋拍頭で弾むセンターマーカーを描画（4 拍小節頭アクセント・武器ごとの裏拍表示対応） |
+| `beatHud.cs` | **A4 で新規作成済み**。画面下部中央に左右から中央へ収束する拍バー＋拍頭で弾むセンターマーカーを描画（4 拍小節頭アクセント・武器ごとの裏拍表示対応） |
+| `statusHud.cs` | **A4 で新規作成中**。画面左上のプレイヤー HP バー（遅延ダメージゲージ付き）・武器／サブチャージ段階表示と、各敵の頭上に追従する敵 HP バー（＋崩れ残り時間ゲージ）を描画 |
 
-### 6.1 直近の状態（W7 仕上げ修正 ＋ A4 HUD 拍表示 開始）
-- **W7 実装確認＋解放部分の修正案内（2026-11-27）**: `weaponData.cs`・`playerCombat.cs` にて大剣の蓄積・被ダメ 0.8 倍・強靭（ひるみ耐性）の実装を確認（併せてメンバー名を `speedMul` / `guardDmgMul` / `counterTakenDmgMul` / `subChargeTakenDmgMul` 等に整理済み）。チェックで見つかった `Update()` からの `ReleaseSubChargeAttack` 呼び出し漏れと、`ReleaseSubChargeAttack` 先頭の `currentWeapon == null` 逆転（`!=`）の 2 箇所の修正を案内済み。
-- **A4（HUD の拍表示）進行中**: 現在のプロジェクト構成（`com.unity.ugui` 未導入・IMGUI 使用中）に合わせ、追加パッケージ不要で即動作する収束型ビートインジケーター `beatHud.cs` の全文と設定手順を提示済み。
+### 6.1 直近の状態（W7・拍 HUD 完了 → HP バー表示 開始）
+- **W7 完了 ＆ `beatHud.cs` 動作確認完了（2026-12-01）**: 大剣の解放攻撃修正と収束型ビート HUD の動作確認が完了（`pattern_3in2.asset` の 3 連ポリリズム調整も確認）。
+- **A4（HP バー表示）進行中**: `enemyBase.cs`・`playerCombat.cs` に読み取り用プロパティを追加（`playerCombat` の仮 `OnGUI` を移行）し、プレイヤー＆敵頭上の HP バーを描画する `statusHud.cs` を提示済み。動作確認待ち。
 
 ## 7. 既知の問題・未対応メモ
 
@@ -182,7 +184,7 @@
 | プロトタイプ | A1 | 敵の攻撃パターン（構えと攻撃の別リスト、3 連符対応） | 完了 |
 | | A2 | 敵の共通窓口（`enemyBase`）、範囲内の最も近い敵を攻撃対象に | 完了 |
 | | A3 | プレイヤー HP と被弾（ガードは軽減） | 完了 |
-| | **A4** | **拍の見た目と手応え（まず HUD の拍表示から着手。残: HP バー、SE、敵のノリ）** | **進行中（HUD 拍表示）** |
+| | **A4** | **拍の見た目と手応え（拍表示 完了 → HP バー 進行中。残: SE、敵のノリ）** | **進行中（HP バー）** |
 | 武器 | W1 | 入力の型の整理（`playerInput`）。挙動は不変 | 完了 |
 | | W2 | 武器データ `weaponData`（ScriptableObject）: 譜面、倍率、カウンターの窓を Inspector で設定（＋5 種の武器アセット作成） | 完了 |
 | | W2.5 | 現在武器の Range をプレイ中に表示（足元リング＋HUD） | 完了 |
@@ -190,7 +192,7 @@
 | | W4 | 短剣（タップ・8 分連打） | 完了 |
 | | W5 | 盾剣（半拍ホールド＋カウンター）＋武器別タイミング厳しさ倍率 | 完了 |
 | | W6 | 太刀（1 拍ホールド＋居合カウンター） | 完了 |
-| | W7 | 大剣（サブ入力チャージ：最大3回蓄積・被ダメ0.8倍＆ひるみ耐性・拍合わせ解放） | 完了（解放呼び出し2箇所のみ要修正） |
+| | W7 | 大剣（サブ入力チャージ：最大3回蓄積・被ダメ0.8倍＆ひるみ耐性・拍合わせ解放） | 完了 |
 | | W8 | 槌・大槌・曲剣・（双剣） | 次 |
 | 調整 | B | パリィ・カウンター・ダメージ倍率・崩れの長さ・入力の遅れ補正（パリィ窓の再調整を含む） | 未着手 |
 | 曲 | C1 | `SongData`（BPM・最初の拍のオフセット）で内蔵曲を差し替え | 未着手 |

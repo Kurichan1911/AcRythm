@@ -722,6 +722,8 @@ GameObject:
   - component: {fileID: 1617131172}
   - component: {fileID: 1617131170}
   - component: {fileID: 1617131171}
+  - component: {fileID: 1617131173}
+  - component: {fileID: 1617131174}
   m_Layer: 0
   m_Name: beatManager
   m_TagString: Untagged
@@ -858,6 +860,66 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1617131173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1617131169}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e93819f5cbc806a4ebbdcaa167fcbd13, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::beatHud
+  clock: {fileID: 1617131170}
+  combat: {fileID: 2111874065}
+  bottomMargin: 90
+  laneHalfWidth: 260
+  lookAheadBeats: 2
+  measureBeats: 4
+  showWeaponSubBeats: 1
+  railHeight: 4
+  centerSize: {x: 10, y: 44}
+  centerPulseScale: 1.45
+  mainBarSize: {x: 6, y: 32}
+  accentBarSize: {x: 8, y: 42}
+  subBarSize: {x: 4, y: 18}
+  railColor: {r: 1, g: 1, b: 1, a: 0.2}
+  centerColor: {r: 1, g: 1, b: 1, a: 0.85}
+  accentColor: {r: 0.3, g: 0.95, b: 1, a: 1}
+  beatColor: {r: 1, g: 1, b: 1, a: 0.9}
+  subBeatColor: {r: 1, g: 1, b: 1, a: 0.45}
+--- !u!114 &1617131174
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1617131169}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2bbb60074c2e7b94a8ca8817b7aa9cc8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::statusHud
+  combat: {fileID: 2111874065}
+  worldCamera: {fileID: 1983447586}
+  playerBarPos: {x: 28, y: 24}
+  playerBarSize: {x: 380, y: 22}
+  borderSize: 2
+  showEnemyBars: 1
+  enemyBarSize: {x: 120, y: 12}
+  enemyStaggerBarHeight: 5
+  enemyHeadOffset: 0.35
+  enemyMaxDistance: 25
+  chipDeleySeconds: 0.35
+  chipShrinkSpeed: 0.8
+  frameColor: {r: 0.08, g: 0.08, b: 0.08, a: 0.9}
+  backColor: {r: 0.2, g: 0.2, b: 0.2, a: 0.85}
+  playerHpColor: {r: 0.78, g: 0.16, b: 0.16, a: 1}
+  enemyHpColor: {r: 0.85, g: 0.22, b: 0.18, a: 0.95}
+  chipColor: {r: 0.95, g: 0.8, b: 0.2, a: 0.95}
+  staggerColor: {r: 0.25, g: 1, b: 0.45, a: 0.95}
 --- !u!1 &1911677141
 GameObject:
   m_ObjectHideFlags: 0
@@ -1235,7 +1297,7 @@ MonoBehaviour:
   clock: {fileID: 1617131170}
   playerMoveScript: {fileID: 2111874062}
   bodyRenderer: {fileID: 58597475}
-  currentWeapon: {fileID: 11400000, guid: 3647bdffa5f488f4abd2dcedbeae87d9, type: 2}
+  currentWeapon: {fileID: 11400000, guid: 566fb32ba1f589743b303d740911fff7, type: 2}
   attackRange: 2
   attackDamage: 5
   attackBeats: 1
@@ -1284,8 +1346,8 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  holdSpeedMultiplier: 0.7
-  subChargeSpeedMultiplier: 0.5
+  holdSpeedMul: 0.7
+  subChargeSpeedMul: 0.5
   subChargeColor: {r: 1, g: 0.9, b: 0.1, a: 1}
   riposteRange: 3
   riposteBeats: 1
@@ -1293,9 +1355,9 @@ MonoBehaviour:
   parryWindow: 0.06
   parryLate: 0.04
   parryRecovery: 0.4
-  guardSpeedMultiplier: 0.4
+  guardSpeedMul: 0.4
   maxHp: 1000
-  guardDamageMultiplier: 0.3
+  guardDmgMul: 0.3
   input: {fileID: 2111874066}
 --- !u!114 &2111874066
 MonoBehaviour:

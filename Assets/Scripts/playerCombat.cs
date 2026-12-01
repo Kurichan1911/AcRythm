@@ -56,6 +56,11 @@ public class playerCombat : MonoBehaviour
     [SerializeField] private float maxHp = 200f;
     [SerializeField] private float guardDmgMul = 0.3f;
     public float hp { get; private set; }
+    public float maximumHp => maxHp;
+    public int currentSubChargeCount => subChargeCount;
+    public float currentSubChargePower => subChargePower;
+    public bool isCounterReady => action == playerAction.Holding && holdIsCounter;
+    public bool isCounterAttack => action == playerAction.Attack && attackIsCounter;
 
     public playerAction action { get; private set; } = playerAction.Free;
 
@@ -610,26 +615,6 @@ public class playerCombat : MonoBehaviour
             case playerAction.Riposte:      playerMoveScript.speedMul = 0f; SetColor(Color.magenta); break;
             case playerAction.Down:         playerMoveScript.speedMul = 0f; SetColor(Color.black); break;
         }
-    }
-
-    private void OnGUI()
-    {
-        GUI.skin.label.fontSize = 24;
-        GUI.Label(new Rect(10, 10, 300, 40), $"HP: {hp:0} / {maxHp:0}");
-
-        string weaponLabel = currentWeapon != null ? currentWeapon.weaponName : "なし";
-        GUI.Label(new Rect(10, 45, 450, 40), $"武器: {weaponLabel} Range: {currentAttackRange:0.0}m");
-
-        if (action == playerAction.SubCharging)
-        {
-            int maxC = currentWeapon != null ? Mathf.Max(1, currentWeapon.maxSubChargeCount) : 3;
-            string maxTag = subChargeCount >= maxC ? "MAX!" : "";
-            GUI.Label(new Rect(10, 80, 520, 40), $"* SUB CHARGE [{subChargeCount}/{maxC}{maxTag}] (Power:{subChargePower:0.0})");
-        }
-        else if (action == playerAction.Holding && holdIsCounter)
-            GUI.Label(new Rect(10, 80, 450, 40), "* COUNTER READY");
-        else if (action == playerAction.Attack && attackIsCounter)
-            GUI.Label(new Rect(10, 80, 450, 40), "* COUNTER ATTACK");
     }
 
     private void SetColor(Color c)
