@@ -11,7 +11,7 @@ public class playerMove : MonoBehaviour
 
     private CharacterController controller;
     private float verticalVelocity;
-    public float speedMultiplier { get; set; } = 1f;
+    public float speedMul { get; set; } = 1f;
 
     private void Awake()
     {
@@ -46,7 +46,7 @@ public class playerMove : MonoBehaviour
             verticalVelocity = -2f;
         verticalVelocity += gravity * Time.deltaTime;
 
-        Vector3 velocity = moveDir * moveSpeed * speedMultiplier + Vector3.up * verticalVelocity;
+        Vector3 velocity = moveDir * moveSpeed * speedMul + Vector3.up * verticalVelocity;
         controller.Move(velocity * Time.deltaTime);
     }
 

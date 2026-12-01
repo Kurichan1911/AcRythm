@@ -41,7 +41,14 @@ public class weaponData : ScriptableObject
     public float counterEarlyMs = 40f;      //着弾よりも速く押した場合の猶予(ms)
     public float counterLateMs = 50f;       //着弾よりも遅く押した場合の猶予(ms)
     public float counterDamageMultiplier = 2.0f; //カウンター成功時の攻撃倍率
-    [Range(0f, 1f)] public float counterTakenDamageMultiplier = 0.15f; //カウンター成功時の被ダメージ倍率
+    [Range(0f, 1f)] public float counterTakenDmgMul = 0.15f; //カウンター成功時の被ダメージ倍率
+
+    [Header("サブチャージ")]
+    [Min(1)] public int maxSubChargeCount = 3; //最大蓄積回数
+    public float subChargeStackMul = 0.8f;　//蓄積一回当たりの威力係数
+    [Min(1f)] public float subChargeReleaseMaxBonus = 1.5f; //解放を拍の頭に合わせたときの最大ボーナス係数
+    [Range(0f, 1f)] public float subChargeTakenDmgMul = 0.8f; //チャージ中の被ダメージ倍率(0.8 = 20%軽減)
+    [Min(0f)] public float subChargePoise = 20f;　//チャージ中のひるみ耐久値(受けたダメージがこれを超えるとひるむ)
 
     public float releaseWeight => 1f - pressWeight;
 

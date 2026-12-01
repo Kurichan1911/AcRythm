@@ -24,8 +24,8 @@ public class playerCombat : MonoBehaviour
     [SerializeField] private double goodMs = 90; //Good判定のズレ(ミリ秒)
     [SerializeField] private float falloffMs = 200f; //このms以上ズレたら最小倍率
     [SerializeField] private AnimationCurve damageCurve = AnimationCurve.Linear(0f, 2f, 1f, 0.5f); //X: 拍の頭からのズレ(0=ぴったり 1=falloffMs以上) Y:ダメージ倍率
-    [SerializeField] private float holdSpeedMultiplier = 0.7f; //構えホールド中の移動速度倍率
-    [SerializeField] private float subChargeSpeedMultiplier = 0.5f;
+    [SerializeField] private float holdSpeedMul = 0.7f; //構えホールド中の移動速度倍率
+    [SerializeField] private float subChargeSpeedMul = 0.5f;
     [SerializeField] private Color subChargeColor = new Color(1f, 0.9f, 0.1f); //サブチャージ中の色
 
     [Header("致命攻撃")]
@@ -50,11 +50,11 @@ public class playerCombat : MonoBehaviour
     }
 
     [Header("防御")]
-    [SerializeField] private float guardSpeedMultiplier = 0.4f;
+    [SerializeField] private float guardSpeedMul = 0.4f;
 
     [Header("体力")]
     [SerializeField] private float maxHp = 200f;
-    [SerializeField] private float guardDamageMultiplier = 0.3f;
+    [SerializeField] private float guardDmgMul = 0.3f;
     public float hp { get; private set; }
 
     public playerAction action { get; private set; } = playerAction.Free;
@@ -62,7 +62,7 @@ public class playerCombat : MonoBehaviour
     private double stateEndDsp; //攻撃・硬直が終わるdspTime
     private double parryStartDsp = double.NegativeInfinity; //パリィ判定開始dspTime
     private double parryEndDsp; //パリィ判定終了dspTime
-    private double holdTargetPressBeat;
+    private double holdTgtPressBeat;
     private double holdPressOffsetMs;
     private float holdPressMul;
     private double chainReadyDsp; //次の攻撃・パリィを先行受付できるdspTime
@@ -75,6 +75,10 @@ public class playerCombat : MonoBehaviour
     private float pendingReleaseBaseDmg; //居合の基本ダメージ記憶
     private string pendingReleaseLogInfo; //通常確定時のログ文字列
     private bool attackIsCounter; //現在のAttack動作がカウンターか
+    private int subChargeCount; //現在のサブチャージ蓄積回数
+    private float subChargePower; //蓄積したパワーの合計
+    private float subChargePoiseTaken; //今回のサブチャージ中に受けた強靭削り値(ダメージ合計)
+    private double lastSubChargeTgtBeat = double.NegativeInfinity; //直前に蓄積判定した拍を記録 連打防止用
 
     //------入力------
     [Header("入力")]
@@ -101,7 +105,7 @@ public class playerCombat : MonoBehaviour
             case playerAction.Free:
             case playerAction.Guard:
                 if (parryPressed && CanParry()) StartParry(now);
-                else if (subPressed && IsSubChargeWeapon()) SetAction(playerAction.SubCharging);
+                else if (subPressed && IsSubChargeWeapon()) StartSubCharge();
                 else if (attackPressed) StartAttackOrRiposte(now);
                 else SetAction(guardHeld ? playerAction.Guard : playerAction.Free);
                 break;
@@ -112,9 +116,20 @@ public class playerCombat : MonoBehaviour
                 break;
 
             case playerAction.SubCharging:
-                if (parryPressed && CanParry()) StartParry(now);
-                else if (!IsSubChargeWeapon() || !subHeld)
+                if (parryPressed && CanParry())
+                {
+                    ResetSubCharge();
+                    StartParry(now);
+                }
+                else if (!IsSubChargeWeapon())
+                {
+                    ResetSubCharge();
                     SetAction(guardHeld ? playerAction.Guard : playerAction.Free);
+                }
+                else if(!subHeld)
+                {
+                    ReleaseSubChargeAttack(now);
+                }
                 else if (attackPressed)
                     OnSubChargeAttackPressed(now);
                 break;
@@ -178,7 +193,7 @@ public class playerCombat : MonoBehaviour
         SetAttackState(now, durationBeats);
 
         //ビートに合わせて最寄り拍とのズレを計算する(+=遅, -=早)
-        double stepBeats = currentWeapon != null ? currentWeapon.GetEffectiveBeats(currentWeapon.rhythmStep, clock.secPerBeat) : 1.0;
+        double stepBeats = currentWeapon != null ? StepBeats() : 1.0;
         if (stepBeats <= 0.0) stepBeats = 1.0;
 
         double beat = BeatOf(now);
@@ -217,12 +232,12 @@ public class playerCombat : MonoBehaviour
 
     private void StartHold(double now)
     {
-        double stepBeats = currentWeapon.GetEffectiveBeats(currentWeapon.rhythmStep, clock.secPerBeat);
+        double stepBeats = StepBeats();
         if (stepBeats <= 0.0) stepBeats = 1.0;
 
         double pressBeat = BeatOf(now);
-        holdTargetPressBeat = Math.Round(pressBeat / stepBeats) * stepBeats;
-        holdPressOffsetMs = (pressBeat - holdTargetPressBeat) * clock.secPerBeat * 1000.0;
+        holdTgtPressBeat = Math.Round(pressBeat / stepBeats) * stepBeats;
+        holdPressOffsetMs = (pressBeat - holdTgtPressBeat) * clock.secPerBeat * 1000.0;
         holdPressMul = EvaluateTimingMultiplier(Math.Abs(holdPressOffsetMs));
 
         counterPressDsp = now;
@@ -241,7 +256,7 @@ public class playerCombat : MonoBehaviour
         }
 
         double holdBeats = currentWeapon.GetEffectiveBeats(currentWeapon.holdLength, clock.secPerBeat);
-        double targetReleaseBeat = holdTargetPressBeat + holdBeats;
+        double targetReleaseBeat = holdTgtPressBeat + holdBeats;
         double releaseBeat = BeatOf(now);
         double releaseOffsetMs = (releaseBeat - targetReleaseBeat) * clock.secPerBeat * 1000.0;
         float releaseMul = EvaluateTimingMultiplier(Math.Abs(releaseOffsetMs));
@@ -325,17 +340,96 @@ public class playerCombat : MonoBehaviour
         return currentWeapon != null && currentWeapon.inputType == weaponInputType.SubCharge;
     }
 
+    private void StartSubCharge()
+    {
+        FlushPendingReleaseCounter();
+        ResetSubCharge();
+        SetAction(playerAction.SubCharging);
+    }
+    
+    private void ResetSubCharge()
+    {
+        subChargeCount = 0;
+        subChargePower = 0f;
+        subChargePoiseTaken = 0f;
+        lastSubChargeTgtBeat = double.NegativeInfinity;
+    }
+
     private void OnSubChargeAttackPressed(double now)
     {
-        double stepBeats = currentWeapon.GetEffectiveBeats(currentWeapon.rhythmStep, clock.secPerBeat);
+        int maxCount = Mathf.Max(1, currentWeapon.maxSubChargeCount);
+        if (subChargeCount >= maxCount)
+        {
+            Debug.Log($"SubCharge [{currentWeapon.weaponName}] 最大({maxCount}回)まで蓄積 離して解放");
+            return;
+        }
+
+        double stepBeats = StepBeats();
+        if (stepBeats <= 0.0) stepBeats = 1.0;
+
+        double beat = BeatOf(now);
+        if (beat < lastSubChargeTgtBeat - stepBeats)
+            lastSubChargeTgtBeat = double.NegativeInfinity;
+
+        double targetBeat = Math.Round(beat / stepBeats) * stepBeats;
+        //同じ拍で2度押したときの重複判定防止処理
+        if (targetBeat < lastSubChargeTgtBeat + stepBeats * 0.5)
+            return;
+        lastSubChargeTgtBeat = targetBeat;
+
+        double offsetMs = (beat - targetBeat) * clock.secPerBeat * 1000.0;
+        double abs = Math.Abs(offsetMs);
+        string rating = GetTimingRating(abs);
+        float tapMul = EvaluateTimingMultiplier(abs);
+        float gain = tapMul * currentWeapon.subChargeStackMul;
+
+        subChargeCount++;
+        subChargePower += gain;
+        ApplyView();
+
+        Debug.Log($"SubCharge [{currentWeapon.weaponName}] ({subChargeCount}/{maxCount}) {rating}({offsetMs:+0;-0}ms) +{gain:0.00} (合計:{subChargePower:0.00})");
+    }
+
+    private void ReleaseSubChargeAttack(double now)
+    {
+        //一度も溜めずに離した場合はキャンセル
+        if (currentWeapon == null || subChargeCount <= 0)
+        {
+            ResetSubCharge();
+            SetAction(input.guard.held ? playerAction.Guard : playerAction.Free);
+            return;
+        }
+
+        double stepBeats = StepBeats();
         if (stepBeats <= 0.0) stepBeats = 1.0;
 
         double beat = BeatOf(now);
         double targetBeat = Math.Round(beat / stepBeats) * stepBeats;
-        double offsetMs = (beat - targetBeat) * clock.secPerBeat * 1000.0;
-        string rating = GetTimingRating(Math.Abs(offsetMs));
 
-        Debug.Log($"SubCharge Tap[{currentWeapon.weaponName}] {rating}({offsetMs:+0;-0}ms) ");
+        //最後の左クリックと同じ拍で即座に話した場合は、次の拍に対する早離しとして扱う
+        if (beat >= lastSubChargeTgtBeat - stepBeats && targetBeat < lastSubChargeTgtBeat + stepBeats * 0.5)
+            targetBeat = Math.Round((lastSubChargeTgtBeat + stepBeats) / stepBeats) * stepBeats;
+        
+        double releaseOffsetMs = (beat - targetBeat) * clock.secPerBeat * 1000.0;
+        double absRelease = Math.Abs(releaseOffsetMs);
+        string releaseRating = GetTimingRating(absRelease);
+
+        //離す瞬間が拍の頭に近いほど1.0~subChargeRelesaseMaxBonus のボーナス倍率が乗る
+        float effectiveFallOff = falloffMs * GetTimingScale();
+        float releaseT = Mathf.Clamp01((float)(absRelease / effectiveFallOff));
+        float releaseBonus = Mathf.Lerp(currentWeapon.subChargeReleaseMaxBonus, 1f, releaseT);
+        
+        int count = subChargeCount;
+        float power = subChargePower;
+        ResetSubCharge();
+
+        float dmg = attackDamage * currentWeapon.damageMultiplier * power * releaseBonus;
+        double durationBeats = currentWeapon.GetEffectiveBeats(currentWeapon.attackDuration, clock.secPerBeat);
+        SetAttackState(now, durationBeats, false);
+
+        Debug.Log($"SubCharge Release [{currentWeapon.weaponName}] 溜め:{count}回 / 離:{releaseRating}({releaseOffsetMs:+0;-0}ms, x{releaseBonus:0.00} = {dmg:0.0})");
+
+        ApplyAttackHit(dmg);
     }
 
     private void StartParry(double now)
@@ -403,7 +497,7 @@ public class playerCombat : MonoBehaviour
                 counterPressDsp = double.NegativeInfinity;
                 holdIsCounter = true;
                 ApplyView();
-                float taken = damage * currentWeapon.counterTakenDamageMultiplier;
+                float taken = damage * currentWeapon.counterTakenDmgMul;
                 Debug.Log($"Counter Block [{currentWeapon.weaponName}] ({diffMs:+0;-0}ms) 被ダメ:[{taken:0.0}]");
                 TakeDamage(taken);
                 return defenceResult.Countered;
@@ -421,7 +515,7 @@ public class playerCombat : MonoBehaviour
                 counterReleaseDsp = double.NegativeInfinity;
 
                 float counterDmg = pendingReleaseBaseDmg * currentWeapon.counterDamageMultiplier;
-                float taken = damage * currentWeapon.counterTakenDamageMultiplier;
+                float taken = damage * currentWeapon.counterTakenDmgMul;
 
                 attackIsCounter = true;
                 ApplyView();
@@ -437,14 +531,36 @@ public class playerCombat : MonoBehaviour
 
         if(action == playerAction.Guard)
         {
-            float taken = damage * guardDamageMultiplier;
+            float taken = damage * guardDmgMul;
             Debug.Log("GUARD");
             TakeDamage(taken);
             return defenceResult.Guarded;
         }
 
+        if(action == playerAction.SubCharging && currentWeapon != null)
+        {
+            float taken = damage * currentWeapon.subChargeTakenDmgMul;
+            subChargePoiseTaken += taken;
+
+            if (subChargePoiseTaken <= currentWeapon.subChargePoise)
+            {
+                float remain = currentWeapon.subChargePoise - subChargePoiseTaken;
+                Debug.Log($"SubCharge Armor 被ダメ:[{taken:0.0}] (強靭:{remain:0.0})");
+                TakeDamage(taken);
+                return defenceResult.Hit;
+            }
+            else
+            {
+                Debug.Log($"SubCharge Broken 被ダメ:[{taken:0.0}] (ひるみ チャージ中断)");
+                ResetSubCharge();
+                SetAction(playerAction.Free);
+                TakeDamage(taken);
+                return defenceResult.Hit;
+            }
+        }
+
         //Debug.Log("HIT!!");
-        if (action == playerAction.Holding || action == playerAction.SubCharging)
+        if (action == playerAction.Holding)
         {
             holdIsCounter = false;
             SetAction(playerAction.Free);
@@ -470,19 +586,29 @@ public class playerCombat : MonoBehaviour
         ApplyView();
     }
 
+    private double StepBeats()
+    {
+        double stepBeats = currentWeapon.GetEffectiveBeats(currentWeapon.rhythmStep, clock.secPerBeat);
+        return stepBeats;
+    }
+
     private void ApplyView()
     {
         switch(action)
         {
-            case playerAction.Free:         playerMoveScript.speedMultiplier = 1f; SetColor(Color.white); break;
-            case playerAction.SubCharging:  playerMoveScript.speedMultiplier = subChargeSpeedMultiplier; SetColor(subChargeColor); break;
-            case playerAction.Guard:        playerMoveScript.speedMultiplier = guardSpeedMultiplier; SetColor(Color.blue); break;
-            case playerAction.Attack:       playerMoveScript.speedMultiplier = 0f; SetColor(attackIsCounter ? new Color(0.65f, 0.2f, 1f) : Color.red); break;
-            case playerAction.Holding:      playerMoveScript.speedMultiplier = holdSpeedMultiplier; SetColor(holdIsCounter ? new Color(0.3f, 1f, 0.3f) : new Color(1f, 0.55f, 0f)); break;
-            case playerAction.Parry:        playerMoveScript.speedMultiplier = 0f; SetColor(Color.cyan); break;
-            case playerAction.Recovery:     playerMoveScript.speedMultiplier = 0f; SetColor(Color.gray); break;
-            case playerAction.Riposte:      playerMoveScript.speedMultiplier = 0f; SetColor(Color.magenta); break;
-            case playerAction.Down:         playerMoveScript.speedMultiplier = 0f; SetColor(Color.black); break;
+            case playerAction.Free:         playerMoveScript.speedMul = 1f; SetColor(Color.white); break;
+            case playerAction.SubCharging:
+                playerMoveScript.speedMul = subChargeSpeedMul;
+                int maxC = currentWeapon != null ? Mathf.Max(1, currentWeapon.maxSubChargeCount) : 3;
+                float chargeRatio = Mathf.Clamp01((float)subChargeCount / maxC);
+                SetColor(Color.Lerp(subChargeColor, new Color(1f, 0.3f, 0f), chargeRatio)); break;
+            case playerAction.Guard:        playerMoveScript.speedMul = guardSpeedMul; SetColor(Color.blue); break;
+            case playerAction.Attack:       playerMoveScript.speedMul = 0f; SetColor(attackIsCounter ? new Color(0.65f, 0.2f, 1f) : Color.red); break;
+            case playerAction.Holding:      playerMoveScript.speedMul = holdSpeedMul; SetColor(holdIsCounter ? new Color(0.3f, 1f, 0.3f) : new Color(1f, 0.55f, 0f)); break;
+            case playerAction.Parry:        playerMoveScript.speedMul = 0f; SetColor(Color.cyan); break;
+            case playerAction.Recovery:     playerMoveScript.speedMul = 0f; SetColor(Color.gray); break;
+            case playerAction.Riposte:      playerMoveScript.speedMul = 0f; SetColor(Color.magenta); break;
+            case playerAction.Down:         playerMoveScript.speedMul = 0f; SetColor(Color.black); break;
         }
     }
 
@@ -495,7 +621,11 @@ public class playerCombat : MonoBehaviour
         GUI.Label(new Rect(10, 45, 450, 40), $"武器: {weaponLabel} Range: {currentAttackRange:0.0}m");
 
         if (action == playerAction.SubCharging)
-            GUI.Label(new Rect(10, 80, 450, 40), "* SUB CHARGE 中");
+        {
+            int maxC = currentWeapon != null ? Mathf.Max(1, currentWeapon.maxSubChargeCount) : 3;
+            string maxTag = subChargeCount >= maxC ? "MAX!" : "";
+            GUI.Label(new Rect(10, 80, 520, 40), $"* SUB CHARGE [{subChargeCount}/{maxC}{maxTag}] (Power:{subChargePower:0.0})");
+        }
         else if (action == playerAction.Holding && holdIsCounter)
             GUI.Label(new Rect(10, 80, 450, 40), "* COUNTER READY");
         else if (action == playerAction.Attack && attackIsCounter)
