@@ -1,5 +1,4 @@
 using System;
-using System.ComponentModel.Design.Serialization;
 using UnityEngine;
 
 public class beatHud : MonoBehaviour
@@ -12,7 +11,7 @@ public class beatHud : MonoBehaviour
     [SerializeField] private float bottomMargin = 90f;      //画面下端からの高さ
     [SerializeField] private float laneHalfWidth = 260f;    //中央から片側のレーン幅
     [SerializeField] private double lookAheadBeats = 2.0;   //何拍先からバーを流すか
-    [SerializeField, Min(1)] private int measureBeats = 4;   //小節の拍数
+    [SerializeField, Min(1)] private int measureBeats = 4;  //小節の拍数
     [SerializeField] private bool showWeaponSubBeats = true;//武器が8分音符や3連符の時に裏拍のバーも出すか
 
     [Header("サイズ")]
@@ -29,6 +28,57 @@ public class beatHud : MonoBehaviour
     [SerializeField] private Color accentColor = new Color(0.3f, 0.95f, 1f, 1f);//小節頭(4拍ごと)の色
     [SerializeField] private Color beatColor = new Color(1f, 1f, 1f, 0.9f);     //通常拍の色
     [SerializeField] private Color subBeatColor = new Color(1f, 1f, 1f, 0.45f); //裏拍などの色
+
+    [Header("判定ポップ表示")]
+    [SerializeField] private float popupOffsetY = 58f; //ビートバーからどれくらい上に出すか
+    [SerializeField] private float popupDuration = 0.65f;　//表示が残る秒数
+
+    private string popupTitle;
+    private string popupDetail;
+    private Color popupColor = Color.white;
+    private double popupStartDsp = double.NegativeInfinity;
+    private bool popupBig;
+    private GUIStyle titleStyle;
+    private GUIStyle detailStyle;
+
+    private void OnEnable()
+    {
+        if (combat != null) combat.OnJudge += HandleJudge;
+    }
+
+    private void OnDisable()
+    {
+        if (combat != null) combat.OnJudge -= HandleJudge;
+    }
+
+    private void HandleJudge(judgeinfo info)
+    {
+        if (string.IsNullOrEmpty(info.title)) return;
+
+        popupTitle = info.title;
+        popupDetail = info.detail;
+        popupStartDsp = AudioSettings.dspTime;
+        popupBig = info.cue == combatCue.AttackJust
+            || info.cue == combatCue.ParrySuccess
+            || info.cue == combatCue.CounterAttack
+            || info.cue == combatCue.Riposte
+            || info.cue == combatCue.ChargeRelease;
+
+        switch(info.cue)
+        {
+            case combatCue.AttackJust:      popupColor = new Color(1f, 0.9f, 0.25f, 1f); break;
+            case combatCue.AttackGood:      popupColor = new Color(0.45f, 0.95f, 1f, 1f); break;
+            case combatCue.AttackOff:       popupColor = new Color(0.7f, 0.7f, 0.7f, 0.9f); break;
+            case combatCue.ChargeTap:       popupColor = new Color(1f, 0.75f, 0.2f, 1f); break;
+            case combatCue.ChargeRelease:   popupColor = new Color(1f, 0.45f, 0.15f, 1f); break;
+            case combatCue.ParrySuccess:    popupColor = new Color(0.25f, 1f, 1f, 1f); break;
+            case combatCue.CounterBlock:    popupColor = new Color(0.35f, 1f, 0.45f, 1f); break;
+            case combatCue.CounterAttack:   popupColor = new Color(0.85f, 0.45f, 1f, 1f); break;
+            case combatCue.Riposte:         popupColor = new Color(1f, 0.3f, 0.85f, 1f); break;
+            case combatCue.Guard:           popupColor = new Color(0.45f, 0.7f, 1f, 1f); break;
+            default:                        popupColor = new Color(1f, 0.35f, 0.35f, 1f); break;
+        }
+    }
 
     private void OnGUI()
     {
@@ -117,5 +167,39 @@ public class beatHud : MonoBehaviour
     {
         GUI.color = color;
         GUI.DrawTexture(new Rect(cx - w * 0.5f, cy - h * 0.5f, w, h), Texture2D.whiteTexture);
+    }
+
+    private void DrawPopup(float cx, float py, float uiScale)
+    {
+        double age = AudioSettings.dspTime - popupStartDsp;
+        if (age < 0.0 || age >= popupDuration || string.IsNullOrEmpty(popupTitle)) return;
+
+        float norm = (float)(age / popupDuration);
+        float popT = Mathf.Clamp01((float)(age / 0.10));
+        float popScale = Mathf.Lerp(popupBig ? 1.35f : 1.15f, 1f, popT);
+        float alpha = norm < 0.65f ? 1f : Mathf.Clamp01((1f - norm) / 0.35f);
+
+        if (titleStyle == null)
+            titleStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+        if (detailStyle == null)
+            detailStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
+
+        titleStyle.fontSize = Mathf.Max(12, Mathf.RoundToInt(28f * uiScale * popScale));
+        detailStyle.fontSize = Mathf.Max(10, Mathf.RoundToInt(16f * uiScale));
+
+        Rect titleRect = new Rect(cx - 260f * uiScale, py - 22f * uiScale, 520f * uiScale, 44f * uiScale);
+        GUI.color = new Color(0f, 0f, 0f, 0.8f * alpha);
+        GUI.Label(new Rect(titleRect.x + 2f, titleRect.y + 2f, titleRect.width, titleRect.height), popupTitle, titleStyle);
+        GUI.color = new Color(popupColor.r, popupColor.g, popupColor.b, alpha);
+        GUI.Label(titleRect, popupTitle, titleStyle);
+
+        if (!string.IsNullOrEmpty(popupDetail))
+        {
+            Rect detRect = new Rect(cx - 260f * uiScale, py + 14f * uiScale, 520f * uiScale, 28f * uiScale);
+            GUI.color = new Color(0f, 0f, 0f, 0.8f * alpha);
+            GUI.Label(new Rect(detRect.x + 1.5f, detRect.y + 1.5f, detRect.width, detRect.height), popupDetail, detailStyle);
+            GUI.color = new Color(1f, 1f, 1f, 0.9f * alpha);
+            GUI.Label(detRect, popupDetail, detailStyle);
+        }
     }
 }
