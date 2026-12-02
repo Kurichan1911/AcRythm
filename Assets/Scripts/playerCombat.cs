@@ -4,6 +4,23 @@ using System;
 public enum playerAction { Free, Holding, SubCharging, Attack, Guard, Parry, Recovery, Riposte, Down }
 public enum defenceResult { Hit, Guarded, Parried, Countered }
 
+public enum combatCue
+{
+    AttackJust, AttackGood, AttackOff,
+    ChargeTap, ChargeRelease,
+    ParrySwing, ParrySuccess,
+    CounterBlock, CounterAttack,
+    Riposte, Guard, Damaged
+}
+
+public struct judgeinfo
+{
+    public combatCue cue;
+    public string title;
+    public string detail;
+    public int step;
+}
+
 public class playerCombat : MonoBehaviour
 {
     [Header("参照")]
@@ -63,6 +80,7 @@ public class playerCombat : MonoBehaviour
     public bool isCounterAttack => action == playerAction.Attack && attackIsCounter;
 
     public playerAction action { get; private set; } = playerAction.Free;
+    public event Action<judgeinfo> OnJudge;
 
     private double stateEndDsp; //攻撃・硬直が終わるdspTime
     private double parryStartDsp = double.NegativeInfinity; //パリィ判定開始dspTime
@@ -79,6 +97,8 @@ public class playerCombat : MonoBehaviour
     private double pendingReleaseResolveDsp; //この時刻まで着弾が無ければ通常攻撃とする
     private float pendingReleaseBaseDmg; //居合の基本ダメージ記憶
     private string pendingReleaseLogInfo; //通常確定時のログ文字列
+    private string pendingReleaseRating;
+    private string pendingReleaseDetail;
     private bool attackIsCounter; //現在のAttack動作がカウンターか
     private int subChargeCount; //現在のサブチャージ蓄積回数
     private float subChargePower; //蓄積したパワーの合計
@@ -180,6 +200,7 @@ public class playerCombat : MonoBehaviour
         if (!pendingReleaseCounter) return;
         pendingReleaseCounter = false;
         Debug.Log(pendingReleaseLogInfo);
+        NotifyJudge(CueFromRating(pendingReleaseRating), pendingReleaseRating, pendingReleaseDetail);
         ApplyAttackHit(pendingReleaseBaseDmg);
     }
 
@@ -220,6 +241,7 @@ public class playerCombat : MonoBehaviour
 
         string name = currentWeapon != null ? currentWeapon.weaponName : "なし";
         Debug.Log($"TapAttack [{name}] {rating}({offsetMs:+0;-0}ms) x{mul:0.00} = {damage:0.0}");
+        NotifyJudge(CueFromRating(rating), rating, $"{offsetMs:+0;-0}ms");
 
         ApplyAttackHit(damage);
     }
@@ -278,9 +300,13 @@ public class playerCombat : MonoBehaviour
         string releaseRating = GetTimingRating(Math.Abs(releaseOffsetMs));
         string timingInfo = $"[{currentWeapon.weaponName}] 押:{pressRating}({holdPressOffsetMs:+0;-0}ms) / 離:{releaseRating}({releaseOffsetMs:+0;-0}ms)";
 
+        double weightedAbsMs = Math.Abs(holdPressOffsetMs) * currentWeapon.pressWeight + Math.Abs(releaseOffsetMs) * currentWeapon.releaseWeight;
+        string holdRating = GetTimingRating(weightedAbsMs);
+        string holdDetail = $"押{holdPressOffsetMs:+0;-0} / 離{releaseOffsetMs:+0;-0}ms";
+
         double durationBeats = currentWeapon.GetEffectiveBeats(currentWeapon.attackDuration, clock.secPerBeat);
 
-        //離しカウンター武器は早押し猶予分だけ着弾を待ってから確定する
+        //離しカウンター武器は早押し猶予分だけ着弾を待ってから判定する
         if (currentWeapon.counterType == counterTrigger.OnRelease)
         {
             FlushPendingReleaseCounter();
@@ -291,6 +317,8 @@ public class playerCombat : MonoBehaviour
             pendingReleaseResolveDsp = now + currentWeapon.counterEarlyMs * 0.001 + parryLateTolerance;
             pendingReleaseBaseDmg = baseDmg;
             pendingReleaseLogInfo = $"HoldAttack {timingInfo} x{timingMul:0.00} = {baseDmg:0.0}";
+            pendingReleaseRating = holdRating;
+            pendingReleaseDetail = holdDetail;
             return;
         }
 
@@ -300,6 +328,10 @@ public class playerCombat : MonoBehaviour
 
         string tag = isPressCounter ? "COUNTER HoldAttack" : "HoldAttack";
         Debug.Log($"{tag}{timingInfo} x {timingMul * counterMul:0.00} = {dmg:0.0}");
+        if (isPressCounter)
+            NotifyJudge(combatCue.CounterAttack, "COUNTER!!", holdDetail);
+        else
+            NotifyJudge(CueFromRating(holdRating), holdRating, holdDetail);
 
         ApplyAttackHit(dmg);
     }
@@ -393,6 +425,7 @@ public class playerCombat : MonoBehaviour
         ApplyView();
 
         Debug.Log($"SubCharge [{currentWeapon.weaponName}] ({subChargeCount}/{maxCount}) {rating}({offsetMs:+0;-0}ms) +{gain:0.00} (合計:{subChargePower:0.00})");
+        NotifyJudge(combatCue.ChargeTap, $"CHARGE {subChargeCount}/{maxCount}", $"{rating}({offsetMs:+0;-0}ms)", subChargeCount);
     }
 
     private void ReleaseSubChargeAttack(double now)
@@ -433,6 +466,7 @@ public class playerCombat : MonoBehaviour
         SetAttackState(now, durationBeats, false);
 
         Debug.Log($"SubCharge Release [{currentWeapon.weaponName}] 溜め:{count}回 / 離:{releaseRating}({releaseOffsetMs:+0;-0}ms, x{releaseBonus:0.00} = {dmg:0.0})");
+        NotifyJudge(combatCue.ChargeRelease, $"RELEASE ({releaseRating})", $"溜め{count} / {releaseOffsetMs:+0;-0}ms", count);
 
         ApplyAttackHit(dmg);
     }
@@ -444,6 +478,7 @@ public class playerCombat : MonoBehaviour
         parryEndDsp = now + parryWindow;
         stateEndDsp = parryEndDsp + parryRecovery;
         SetAction(playerAction.Parry);
+        NotifyJudge(combatCue.ParrySwing, "");
     }
 
     //範囲内で最も近い敵を探す(requireStaggeredなら崩れている敵だけが対象)
@@ -470,6 +505,7 @@ public class playerCombat : MonoBehaviour
         stateEndDsp = now + riposteBeats * clock.secPerBeat;
         SetAction(playerAction.Riposte);
         Debug.Log("RIPOSTE!");
+        NotifyJudge(combatCue.Riposte, "RIPOSTE!");
         float riposteMul = currentWeapon != null ? currentWeapon.riposteMultiplier : 1f;
         t.TakeRiposte(riposteDamage * riposteMul);
     }
@@ -487,6 +523,7 @@ public class playerCombat : MonoBehaviour
         {
             double ms = (impactDspTime - parryStartDsp) * 1000.0;
             Debug.Log($"Parry! (入力から着弾まで{ms:0}ms)");
+            NotifyJudge(combatCue.ParrySuccess, "PARRY!!", $"{ms:+0;-0}ms");
             parryStartDsp = double.NegativeInfinity;
             SetAction(playerAction.Free);
             return defenceResult.Parried;
@@ -504,6 +541,7 @@ public class playerCombat : MonoBehaviour
                 ApplyView();
                 float taken = damage * currentWeapon.counterTakenDmgMul;
                 Debug.Log($"Counter Block [{currentWeapon.weaponName}] ({diffMs:+0;-0}ms) 被ダメ:[{taken:0.0}]");
+                NotifyJudge(combatCue.CounterBlock, "COUNTER READY!", $"{diffMs:+0;-0}ms");
                 TakeDamage(taken);
                 return defenceResult.Countered;
             }
@@ -526,6 +564,7 @@ public class playerCombat : MonoBehaviour
                 ApplyView();
 
                 Debug.Log($"IAI COUNTER [{currentWeapon.weaponName}] (離しズレ:{diffMs:+0;-0}ms) 被ダメ:[{taken:0.0}] 与ダメ:[{counterDmg:0.0}]");
+                NotifyJudge(combatCue.CounterAttack, "COUNTER READY", $"{diffMs:+0;-0}ms");
                 TakeDamage(taken);
                 if (action != playerAction.Down)
                     ApplyAttackHit(counterDmg);
@@ -538,6 +577,7 @@ public class playerCombat : MonoBehaviour
         {
             float taken = damage * guardDmgMul;
             Debug.Log("GUARD");
+            NotifyJudge(combatCue.Guard, "GUARD");
             TakeDamage(taken);
             return defenceResult.Guarded;
         }
@@ -551,12 +591,14 @@ public class playerCombat : MonoBehaviour
             {
                 float remain = currentWeapon.subChargePoise - subChargePoiseTaken;
                 Debug.Log($"SubCharge Armor 被ダメ:[{taken:0.0}] (強靭:{remain:0.0})");
+                NotifyJudge(combatCue.Damaged, "ARMOR!");
                 TakeDamage(taken);
                 return defenceResult.Hit;
             }
             else
             {
                 Debug.Log($"SubCharge Broken 被ダメ:[{taken:0.0}] (ひるみ チャージ中断)");
+                NotifyJudge(combatCue.Damaged, "BROKEN!");
                 ResetSubCharge();
                 SetAction(playerAction.Free);
                 TakeDamage(taken);
@@ -570,6 +612,7 @@ public class playerCombat : MonoBehaviour
             holdIsCounter = false;
             SetAction(playerAction.Free);
         }
+        NotifyJudge(combatCue.Damaged, "HIT!");
         TakeDamage(damage);
         return defenceResult.Hit;
     }
@@ -620,5 +663,17 @@ public class playerCombat : MonoBehaviour
     private void SetColor(Color c)
     {
         if (bodyRenderer != null) bodyRenderer.material.color = c;
+    }
+
+    private combatCue CueFromRating(string rating)
+    {
+        if (rating == "JUST") return combatCue.AttackJust;
+        if (rating == "GOOD") return combatCue.AttackGood;
+        return combatCue.AttackOff;
+    }
+
+    private void NotifyJudge(combatCue cue, string title, string detail = "", int step = 0)
+    {
+        OnJudge?.Invoke(new judgeinfo { cue = cue, title = title, detail = detail, step = step });
     }
 }

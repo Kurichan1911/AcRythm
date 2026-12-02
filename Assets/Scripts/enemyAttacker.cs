@@ -14,6 +14,8 @@ public class enemyAttacker : MonoBehaviour
     [SerializeField] private int gridBeats = 4; //開始・復帰をそろえる拍数
     [SerializeField] private float attackFlashSeconds = 0.1f;
 
+    public static event Action OnEnemyWindup;
+
     //予備動作1つ当たりの実行状態
     private class windupRuntime
     {
@@ -117,6 +119,7 @@ public class enemyAttacker : MonoBehaviour
             w.shown = true;
             lastWindupShownDsp = now;
             enemy.ShowWindup();
+            OnEnemyWindup?.Invoke();
         }
 
         //攻撃
