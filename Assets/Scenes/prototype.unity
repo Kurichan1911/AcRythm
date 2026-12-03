@@ -621,6 +621,33 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &967082678 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+  m_PrefabInstance: {fileID: 2079284788}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &967082681
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 967082678}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 13aa04b371addfb4a93ea2608cb24860, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1290486809
 GameObject:
   m_ObjectHideFlags: 0
@@ -890,6 +917,8 @@ MonoBehaviour:
   accentColor: {r: 0.3, g: 0.95, b: 1, a: 1}
   beatColor: {r: 1, g: 1, b: 1, a: 0.9}
   subBeatColor: {r: 1, g: 1, b: 1, a: 0.45}
+  popupOffsetY: 58
+  popupDuration: 0.65
 --- !u!114 &1617131174
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1103,6 +1132,7 @@ GameObject:
   - component: {fileID: 1983447586}
   - component: {fileID: 1983447585}
   - component: {fileID: 1983447588}
+  - component: {fileID: 1983447589}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -1203,6 +1233,149 @@ MonoBehaviour:
   stickSensitivity: 120
   minPitch: -20
   maxPitch: 60
+--- !u!114 &1983447589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1983447584}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 129c66814c390354b8d5a96fcc669cea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::combatSfx
+  combat: {fileID: 2111874065}
+  masterVolume: 0.8
+  spatialBlend3D: 1
+  minDistance3D: 6
+  maxDistance3D: 30
+  poolSize3D: 6
+  attackJust:
+    clip: {fileID: 0}
+    is3D: 1
+    volume: 0.9
+    pitch: 1
+  attackGood:
+    clip: {fileID: 0}
+    is3D: 1
+    volume: 0.75
+    pitch: 1
+  attackOff:
+    clip: {fileID: 0}
+    is3D: 1
+    volume: 0.6
+    pitch: 1
+  chargeTap:
+    clip: {fileID: 0}
+    is3D: 0
+    volume: 0.8
+    pitch: 1
+  chargeRelease:
+    clip: {fileID: 0}
+    is3D: 1
+    volume: 1
+    pitch: 1
+  parrySwing:
+    clip: {fileID: 0}
+    is3D: 1
+    volume: 0.5
+    pitch: 1
+  parrySuccess:
+    clip: {fileID: 0}
+    is3D: 1
+    volume: 1
+    pitch: 1
+  counterBlock:
+    clip: {fileID: 0}
+    is3D: 1
+    volume: 0.95
+    pitch: 1
+  counterAttack:
+    clip: {fileID: 0}
+    is3D: 1
+    volume: 1
+    pitch: 1
+  riposte:
+    clip: {fileID: 0}
+    is3D: 1
+    volume: 1
+    pitch: 1
+  guard:
+    clip: {fileID: 0}
+    is3D: 1
+    volume: 0.75
+    pitch: 1
+  damaged:
+    clip: {fileID: 0}
+    is3D: 1
+    volume: 0.85
+    pitch: 1
+  enemyWindup:
+    clip: {fileID: 0}
+    is3D: 1
+    volume: 0.75
+    pitch: 1
+--- !u!1001 &2079284788
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 4.6278744
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.000000055992075
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.29988986
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+      propertyPath: m_Name
+      value: X Bot
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 967082681}
+  m_SourcePrefab: {fileID: 100100000, guid: 13e0193c6c22c694e8461ce9eb89ed00, type: 3}
 --- !u!1 &2111874061
 GameObject:
   m_ObjectHideFlags: 0
@@ -1297,7 +1470,7 @@ MonoBehaviour:
   clock: {fileID: 1617131170}
   playerMoveScript: {fileID: 2111874062}
   bodyRenderer: {fileID: 58597475}
-  currentWeapon: {fileID: 11400000, guid: 566fb32ba1f589743b303d740911fff7, type: 2}
+  currentWeapon: {fileID: 11400000, guid: 3647bdffa5f488f4abd2dcedbeae87d9, type: 2}
   attackRange: 2
   attackDamage: 5
   attackBeats: 1
@@ -1625,3 +1798,4 @@ SceneRoots:
   - {fileID: 2111874064}
   - {fileID: 123549727}
   - {fileID: 1911677148}
+  - {fileID: 2079284788}

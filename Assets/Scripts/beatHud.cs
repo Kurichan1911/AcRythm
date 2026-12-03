@@ -51,7 +51,7 @@ public class beatHud : MonoBehaviour
         if (combat != null) combat.OnJudge -= HandleJudge;
     }
 
-    private void HandleJudge(judgeinfo info)
+    private void HandleJudge(judgeInfo info)
     {
         if (string.IsNullOrEmpty(info.title)) return;
 
@@ -147,6 +147,7 @@ public class beatHud : MonoBehaviour
         }
         else DrawRectCentered(cx, cy, centerSize.x * uiScale, centerSize.y * uiScale, centerColor);
 
+        DrawPopup(cx, cy - popupOffsetY * uiScale, uiScale);
         GUI.color = prevColor;
     }
 
