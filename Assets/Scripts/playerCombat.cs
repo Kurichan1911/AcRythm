@@ -13,12 +13,13 @@ public enum combatCue
     Riposte, Guard, Damaged
 }
 
-public struct judgeinfo
+public struct judgeInfo
 {
     public combatCue cue;
     public string title;
     public string detail;
     public int step;
+    public Vector3 pos;
 }
 
 public class playerCombat : MonoBehaviour
@@ -80,7 +81,7 @@ public class playerCombat : MonoBehaviour
     public bool isCounterAttack => action == playerAction.Attack && attackIsCounter;
 
     public playerAction action { get; private set; } = playerAction.Free;
-    public event Action<judgeinfo> OnJudge;
+    public event Action<judgeInfo> OnJudge;
 
     private double stateEndDsp; //攻撃・硬直が終わるdspTime
     private double parryStartDsp = double.NegativeInfinity; //パリィ判定開始dspTime
@@ -672,8 +673,15 @@ public class playerCombat : MonoBehaviour
         return combatCue.AttackOff;
     }
 
-    private void NotifyJudge(combatCue cue, string title, string detail = "", int step = 0)
+    private void NotifyJudge(combatCue cue, string title, string detail = "", int step = 0, Vector3? pos = null)
     {
-        OnJudge?.Invoke(new judgeinfo { cue = cue, title = title, detail = detail, step = step });
+        OnJudge?.Invoke(new judgeInfo 
+        { 
+            cue = cue,
+            title = title,
+            detail = detail,
+            step = step,
+            pos = pos ?? transform.position        
+        });
     }
 }
