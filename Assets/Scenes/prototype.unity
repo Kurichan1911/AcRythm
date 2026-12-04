@@ -744,8 +744,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::beatClock
   audioSource: {fileID: 1617131171}
-  bpm: 120
-  firstBeatOffset: 1
+  bpm: 138
+  firstBeatOffset: 0.5785
   startDelay: 0
   playOnStart: 1
 --- !u!82 &1617131171
@@ -759,7 +759,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 60e99db2d1177ac40ba03235411ec2af, type: 3}
+  m_Resource: {fileID: 8300000, guid: f465fa6fc38e6974ab6336a2b5fefcd7, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 1
   m_Pitch: 1
@@ -1706,8 +1706,8 @@ SceneRoots:
   - {fileID: 1983447587}
   - {fileID: 59097094}
   - {fileID: 1617131172}
+  - {fileID: 2111874064}
   - {fileID: 212956208}
   - {fileID: 2123436012}
-  - {fileID: 2111874064}
   - {fileID: 123549727}
   - {fileID: 1911677148}

@@ -34,7 +34,7 @@ public static class bpmAnalyzer
     /// <param name="maxBpm"></param>
     /// <param name="maxAnalyzeSecond"></param>
     /// <returns></returns>
-    public static async Task<bpmAnalysisResult> AnalyzeAsync(AudioClip clip, double minBpm = 70.0, double maxBpm = 200.0, float maxAnalyzeSecond)
+    public static async Task<bpmAnalysisResult> AnalyzeAsync(AudioClip clip, double minBpm = 70.0, double maxBpm = 200.0, float maxAnalyzeSecond = 90f)
     {
         if (!TryExtractSmaples(clip, maxAnalyzeSecond, out float[] samples, out int channels, out int samplingRate))
             return DefaultResult();
@@ -95,19 +95,19 @@ public static class bpmAnalyzer
         double envRate = (double)samplingRate / hop;
         double clipDurationSec = (double)totalFrames / samplingRate;
 
-        //1．低域・中高域の2バンドからオンセットエンベロープを作成
+        //低域・中高域の2バンドからオンセットエンベロープを作成
         BuildOnsetEnvelope(interleavedSamples, channels, samplingRate, hop, frameCount, out float[] onset, out float[] lowRms, out float maxOnset);
         if (maxOnset <= 1e-6f)
             return DefaultResult();
 
-        //2．自己相関+倍音コームフィルタで候補BPMを数個に絞る
+        //自己相関+倍音コームフィルタで候補BPMを絞る
         if (minBpm　> maxBpm) { double tmp = minBpm; minBpm = maxBpm; maxBpm = tmp; }
         minBpm = Math.Max(30.0, minBpm);
         maxBpm = Math.Min(300.0, maxBpm);
 
         List<double> coarseCandidates = FindCoarseCandidates(onset, envRate, minBpm, maxBpm, out float coarseConfidence);
 
-        //3．有意なアタックピークを抽出し、位相折り畳みで 0.02 BPM 単位まで精密ロック
+        //有意なアタックピークを抽出、位相折り畳みで 0.02 BPM 単位まで精密に確定させる
         ExtractPeakFrames(onset, maxOnset, out List<int> peakFrames, out List<float> peakWeights, out float totalPeakWeight);
         if (peakFrames.Count < 2 || totalPeakWeight <= 1e-6f)
             return new bpmAnalysisResult { bpm = coarseCandidates[0], firstBeatOffset = 0.0, confidence = 0.1f, isValid = true };
@@ -130,7 +130,7 @@ public static class bpmAnalyzer
             }
         }
 
-        // 整数BPMや0.5刻みBPMがごく近く同等の鋭さなら、ピタッと吸着する(長時間ループのずれ防止)
+        //整数BPMや0.5刻みBPMがごく近く同等の鋭さなら、ピタッと吸着する(長時間ループのずれ防止)
         double roundedInt = Math.Round(bestBpm);
         if (Math.Abs(bestBpm - roundedInt) <= 0.15 && roundedInt >= minBpm && roundedInt <= maxBpm)
         {
@@ -149,7 +149,7 @@ public static class bpmAnalyzer
 
         bestBpm = Math.Round(bestBpm * 100.0) / 100.0;
 
-        //4．拍内の位相オフセットと4拍小節の頭(firstBeatOffset)を算出
+        //拍内の位相オフセットと4拍小節の頭(firstBeatOffset)を算出
         double offsetSec = EstimateFirstBeatOffset(onset, lowRms, maxOnset, envRate, bestBpm, clipDurationSec);
         float confidence = Mathf.Clamp01(coarseConfidence * 0.5f + bestPhaseScore * 1.2f);
 
@@ -168,7 +168,7 @@ public static class bpmAnalyzer
         float[] rawOnset = new float[frameCount];
 
         //180HZの一次ローパスフィルタで低域(キック等)と中高域(スネア・クリック等)を分離
-        float alpha = 1f = Mathf.Exp(-2f * Mathf.PI * 180f / samplingRate);
+        float alpha = 1f - Mathf.Exp(-2f * Mathf.PI * 180f / samplingRate);
         float lowState = 0f;
         float invCh = 1f / channels;
         float prevLogLow = 0f;
@@ -206,7 +206,7 @@ public static class bpmAnalyzer
             prevLogLow = logLow;
             prevLogHigh = logHigh;
 
-            rawOnset[f] = dLow * 1.25f + dHigh + 0.85f;
+            rawOnset[f] = dLow * 1.25f + dHigh * 0.85f;
         }
 
         //累積和で移動平均を引き、持続ノイズを除去してアタックだけを残す処理
@@ -224,7 +224,6 @@ public static class bpmAnalyzer
             cleaned[i] = Mathf.Max(0f, rawOnset[i] - localMean * 1.05f);
         }
 
-        //3点平滑化
         onset = new float[frameCount];
         maxOnset = 0f;
         for (int i =0; i < frameCount; i++)
@@ -289,5 +288,202 @@ public static class bpmAnalyzer
             if (sc > maxScore) maxScore = sc;
         }
 
+        float meanScore = (float)(sumScore / Math.Max(1, steps));
+        confidence = meanScore > 1e-6f ? Mathf.Clamp01((maxScore - meanScore) / maxScore) : 0f;
+
+        //上位最大4つの局所ピークを選ぶ
+        List<int> peakIndices = new List<int>();
+        for (int s = 1; s < steps -1; s++)
+        {
+            if (scores[s] >= scores[s - 1] && scores[s] >= scores[s + 1])
+                peakIndices.Add(s);
+        }
+        peakIndices.Sort((a, b) => scores[b].CompareTo(scores[a]));
+
+        List<double> result = new List<double>();
+        foreach (int idx in peakIndices)
+        {
+            double cand = bpms[idx];
+            bool tooClose = false;
+            foreach (double existing in result)
+            {
+                if (Math.Abs(existing - cand) < 3.0) { tooClose = true; break; }
+            }
+            if (!tooClose)
+            {
+                result.Add(cand);
+                if (result.Count >= 4) break;
+            }
+        }
+
+        if (result.Count == 0) result.Add(120.0);
+        return result;
+    }
+
+    private static void AddCombTap(float[] ac, int maxLag, double lag, float weight, ref float comb, ref float wSum)
+    {
+        int i0 = (int)Math.Floor(lag);
+        if (i0 < 2 || i0 + 1 > maxLag) return;
+        float frac = (float)(lag - i0);
+        float val = ac[i0] * (1f - frac) + ac[i0 + 1] * frac;
+        comb += val * weight;
+        wSum += weight;
+    }
+
+    private static void ExtractPeakFrames(float[] onset, float maxOnset, out List<int> peakFrames, out List<float> peakWeights, out float totalWeight)
+    {
+        peakFrames = new List<int>();
+        peakWeights = new List<float>();
+        totalWeight = 0f;
+
+        float thresh = maxOnset * 0.08f;
+        for (int i = 0; i < onset.Length; i++)
+        {
+            float v = onset[i];
+            if (v <= thresh) continue;
+            bool isLocalMax = (i == 0 || v >= onset[i - 1]) && (i + 1 == onset.Length || v >= onset[i + 1]);
+            if (isLocalMax)
+            {
+                peakFrames.Add(i);
+                peakWeights.Add(v);
+                totalWeight += v;
+            }
+        }
+    }
+
+    private static float EvaluatePhaseConcentration(List<int> peakFrames, List<float> peakWeights, float totalWeight, double envRate, double bpm)
+    {
+        const int bins = 64;
+        Span<float> hist = stackalloc float[bins];
+        hist.Clear();
+
+        double beatsPerFrame = bpm / (60.0 * envRate);
+        for (int i = 0; i < peakFrames.Count; i++)
+        {
+            double beatPos = peakFrames[i] * beatsPerFrame;
+            double phase = beatPos - Math.Floor(beatPos);
+            double binPos = phase * bins;
+            int b0 = (int)binPos % bins;
+            int b1 = (b0 + 1) % bins;
+            float frac = (float)(binPos - Math.Floor(binPos));
+            float w = peakWeights[i];
+
+            hist[b0] += w * (1f - frac);
+            hist[b1] += w * frac;
+        }
+
+        float best3 = 0f;
+        for (int b = 0; b < bins; b++)
+        {
+            float sum3 = hist[(b + bins - 1) % bins] + hist[b] + hist[(b + 1) % bins];
+            if (sum3 > best3) best3 = sum3;
+        }
+        return best3 / totalWeight;
+    }
+
+    private static double EstimateFirstBeatOffset(float[] onset, float[] lowRms, float maxOnset, double envRate, double bpm, double clipDurationSec)
+    {
+        double secPerBeat = 60.0 / bpm;
+        const int bins = 256;
+        float[] hist = new float[bins];
+
+        for (int f = 0; f < onset.Length; f++)
+        {
+            float w = onset[f];
+            if (w <= 0f) continue;
+            double timeSec = f / envRate;
+            double phase = (timeSec / secPerBeat) % 1.0;
+            if (phase < 0.0) phase += 1.0;
+            int bin = (int)(phase * bins) % bins;
+            hist[bin] += w;
+        }
+
+        //ピークと前後のビンの重心から1拍内の位相を求める
+        int bestBin = 0;
+        float bestVal = -1f;
+        for (int b = 0; b < bins; b++)
+        {
+            float win = hist[(b + bins - 1) % bins] + hist[b] + hist[(b + 1) % bins];
+            if (win > bestVal) { bestVal = win; bestBin = b; }
+        }
+
+        double num = 0.0;
+        double den = 0.0;
+        for (int d = -3; d <= 3; d++)
+        {
+            int b = (bestBin + d + bins) % bins;
+            num += (bestBin + d) * hist[b];
+            den += hist[b];
+        }
+        double centerBin = den > 1e-6 ? num / den : bestBin;
+        while (centerBin < 0.0) centerBin += bins;
+        while (centerBin >= bins) centerBin -= bins;
+
+        double beatPhaseSec = (centerBin / bins) * secPerBeat;
+
+        //最初の音の立ち上がり時刻を見つける
+        double firstSoundSec = 0.0;
+        float soundThresh = maxOnset * 0.2f;
+        for (int f = 0; f < onset.Length; f++)
+        {
+            if (onset[f] >= soundThresh)
+            {
+                firstSoundSec = f / envRate;
+                break;
+            }
+        }
+
+        //4拍の中で低域のアタックが強い小節頭を選ぶ(ある程度の長さがある曲で使用)
+        int maxBarCanditates = clipDurationSec >= secPerBeat * 4.5 ? 4 : 1;
+        int bestBarBeat = 0;
+        double bestBarScore = -1.0;
+        double barSec = secPerBeat * 4.0;
+        double hitWin = Math.Min(0.035, secPerBeat * 0.15);
+
+        for (int m = 0; m < maxBarCanditates; m++)
+        {
+            double candOffset = beatPhaseSec + m * secPerBeat;
+            double score = 0.0;
+
+            for (double t = candOffset; t < clipDurationSec; t += barSec)
+            {
+                int fCenter = (int)Math.Round(t * envRate);
+                int fSpan = Math.Max(1, (int)Math.Round(hitWin * envRate));
+                int f0 = Math.Max(0, fCenter - fSpan);
+                int f1 = Math.Min(onset.Length - 1, fCenter + fSpan);
+                for (int f = f0; f <= f1; f++)
+                {
+                    score += onset[f] + lowRms[f] * 0.5f;
+                }
+            }
+
+            //最初の強打に近い拍を優遇
+            double firstCandAfterSilence = candOffset;
+            while (firstCandAfterSilence + barSec <= firstSoundSec - hitWin)
+                firstCandAfterSilence += barSec;
+            if (Math.Abs(firstCandAfterSilence - firstSoundSec) <= hitWin * 2.0)
+                score *= 1.15;
+
+            if (score > bestBarScore)
+            {
+                bestBarScore = score;
+                bestBarBeat = m;
+            }
+        }
+
+        //冒頭に長い無音がある場合は、音が鳴り始める最初の拍に合わせる
+        double finalOffset = beatPhaseSec + bestBarBeat * secPerBeat;
+        while (finalOffset + secPerBeat * maxBarCanditates <= firstSoundSec - hitWin)
+            finalOffset += secPerBeat * maxBarCanditates;
+
+        if (finalOffset >= clipDurationSec)
+            finalOffset = beatPhaseSec;
+
+        return finalOffset;
+    }
+
+    private static bpmAnalysisResult DefaultResult()
+    {
+        return new bpmAnalysisResult { bpm = 120.0, firstBeatOffset = 0.0, confidence = 0f, isValid = false };
     }
 }
