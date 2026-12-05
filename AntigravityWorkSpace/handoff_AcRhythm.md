@@ -32,7 +32,7 @@
 ## 3. 技術前提
 
 - Unity 6000.5.2f1。**新 Input System をデバイスから直接読む**（`Keyboard.current`, `Mouse.current`, `Gamepad.current`）。`using UnityEngine.InputSystem;`
-  - 注意: Unity 6000.5 では `Object.GetInstanceID()` が廃止（CS0619 エラー）のため使用しないこと（参照キーが必要な場合はオブジェクト参照そのもの等を使う）。`com.unity.ugui`（`UnityEngine.UI`）は未導入のため、プロトタイプ HUD は IMGUI（`OnGUI` + `Texture2D.whiteTexture`）で描画している。
+  - 注意: Unity 6000.5 では `Object.GetInstanceID()` が廃止（CS0619 エラー）のため使用しないこと（参照キーが必要な場合はオブジェクト参照そのもの等を使う）。戦闘中のプロトタイプ HUD（`beatHud` / `statusHud`）は IMGUI で描画し、メニュー画面（`protoTitle.unity`）からは公式パッケージ **`Unity UI (com.unity.ugui)`**（`Canvas` / `Panel` / `Button` / `EventSystem`）を導入・活用する。
 - `CharacterController`、`ScriptableObject`、`[DefaultExecutionOrder]` を使用。
 - Inspector は interface フィールドをシリアライズできないため、共通窓口は **abstract な基底クラス**（`enemyBase`）にしている。
 - 拍の時計: `beatClock`（dspTime ベース）。`PlayScheduled` で startDelay 0.5 秒後に再生開始。
@@ -166,11 +166,12 @@
 | `beatHud.cs` | **A4 で新規作成済み**。画面下部中央に左右から中央へ収束する拍バー＋センターマーカー＋直近の判定ポップ（`JUST` / `PARRY` / `COUNTER` 等）を描画 |
 | `statusHud.cs` | **A4 で新規作成済み**。画面左上のプレイヤー HP バー（遅延ダメージゲージ付き）・武器／サブチャージ段階表示と、各敵の頭上に追従する敵 HP バー（＋崩れ残り時間ゲージ）を描画 |
 | `combatSfx.cs` | **A4 で新規作成済み**。効果音再生システム。スロットごとに 3D ポジショニング再生と 2D（UI 系）再生を `is3D` で切り替え可能。`Clip` 空欄時は仮音を自動生成 |
-| `bpmAnalyzer.cs` | **C4 で新規作成中**。内蔵曲のオフライン解析とメニュー画面でのカスタム曲インポート時解析で共通使用する純 C# の BPM・拍頭オフセット（`firstBeatOffset`）解析クラス（同期版・`Task.Run` 非同期版対応） |
+| `bpmAnalyzer.cs` | **C4 で新規作成済み**。内蔵曲のオフライン解析とメニュー画面でのカスタム曲インポート時解析で共通使用する純 C# の BPM・拍頭オフセット（`firstBeatOffset`）解析クラス（同期版・`Task.Run` 非同期版対応） |
+| `titleMenu.cs`（現 `Assets/Scripts/title/titleManu.cs`） | **C0 で新規作成中**。`Unity UI (uGUI)` の `Canvas` / `Panel` / `Button (On Click)` / `EventSystem` を活用したタイトルメニュー制御（`Main` / `MusicImport` / `Options` パネル切替・シーン遷移・終了） |
 
-### 6.1 直近の状態（A4 完了 → C フェーズ：BPM 解析 `bpmAnalyzer.cs` 開始）
-- **A4 完了（プロトタイプ A 完成・2026-12-03）**: `combatSfx.cs`（2D/3D 両対応の仮効果音）と `beatHud.cs` の判定ポップ表示の動作確認が完了。
-- **C フェーズ進行中（BPM 解析）**: カスタム曲のインポートは「本編開始前のメニュー画面」で行い、楽曲の遷移は「ゲーム側で管理する」方針が確定。共通解析ロジック `bpmAnalyzer.cs`（全文）と、`beatClock.cs` への曲遷移メソッド `PlaySong` ＋ Inspector 右クリック解析機能（変更点）を提示済み。
+### 6.1 直近の状態（タイトルメニュー `protoTitle` を Unity UI で構築中）
+- **`bpmAnalyzer.cs` 動作確認完了（2026-12-04）**: `beatClock` での `firstBeatOffset % secPerBeat` 反映も確認済み。
+- **タイトルメニュー構築中（2026-12-05）**: C# の `OnGUI` 手書きではなく Unity 標準の **`Unity UI (uGUI)`**（`Canvas`・`Canvas Scaler`・`Vertical Layout Group`・`Button` の `On Click()`・`EventSystem`）を活用した構成に変更。`protoTitle.unity` での構築手順とシンプルな `titleMenu` スクリプトを提示済み。
 
 ## 7. 既知の問題・未対応メモ
 
@@ -198,10 +199,11 @@
 | | W7 | 大剣（サブ入力チャージ：最大3回蓄積・被ダメ0.8倍＆ひるみ耐性・拍合わせ解放） | 完了 |
 | | W8 | 槌・大槌・曲剣・（双剣） | 未着手 |
 | 調整 | B | パリィ・カウンター・ダメージ倍率・崩れの長さ・入力の遅れ補正（パリィ窓の再調整を含む） | 未着手 |
-| 曲 | C1 | `songData`（BPM・最初の拍のオフセット）とゲーム側の楽曲遷移管理 | 次 |
+| 曲 | C0 | 本編開始前のタイトルメニューシーン（`titleMenu`）作成 | 進行中 |
+| | C1 | `songData`（BPM・最初の拍のオフセット）とゲーム側の楽曲遷移管理 | 次 |
 | | C2 | BPM 変化への対応（アニメ速度、最短入力間隔の倍化） | 未着手 |
 | | C3 | メニュー画面でのカスタム曲インポート（wav／ogg）と本編ストリーミング再生 | 次 |
-| | **C4** | **BPM・拍頭オフセット解析（共通の `bpmAnalyzer`）、キャッシュ、手動補正 UI** | **進行中（`bpmAnalyzer`）** |
+| | C4 | BPM・拍頭オフセット解析（`bpmAnalyzer` 完了。残: キャッシュ、手動補正 UI） | 進行中（解析コア完了） |
 | | C5 | 内蔵曲用のエディタ側解析ツール | 未着手 |
 | 広がり | D | ロックオン（右スティック左右で対象切替）、アニメーション、敵の種類、ボス、メニュー | 未着手 |
 

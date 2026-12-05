@@ -83,7 +83,7 @@ public class beatClock : MonoBehaviour
         bpm = res.bpm;
         firstBeatOffset = res.firstBeatOffset;
         if (firstBeatOffset >= 1.0)
-            firstBeatOffset = firstBeatOffset / 2;
+            firstBeatOffset =  res.firstBeatOffset % secPerBeat;
         Debug.Log($"BPM解析結果[{clip.name}]: BPM[{res.bpm:0}] / FirstBeatOffset[{res.firstBeatOffset:0.000}s] (信頼度: {res.confidence:0.00})");
 #if UNITY_EDITOR
         UnityEditor.EditorUtility.SetDirty(this);

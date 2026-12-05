@@ -44,7 +44,7 @@ public class playerInput : MonoBehaviour
         var pad = Gamepad.current;
         double now = AudioSettings.dspTime;
 
-        attack.Tick(now, (mouse != null && mouse.leftButton.isPressed) || (pad != null && pad.rightShoulder.isPressed));
+        attack.Tick(now, (kb != null || kb.enterKey.isPressed ) || (mouse != null && mouse.leftButton.isPressed) || (pad != null && pad.rightShoulder.isPressed));
         sub.Tick(now, (mouse != null && mouse.rightButton.isPressed) || (pad != null && pad.leftShoulder.isPressed));
         guard.Tick(now, (kb != null && kb.cKey.isPressed) || (pad != null && pad.rightTrigger.isPressed));
         parry.Tick(now, (kb != null && kb.fKey.isPressed) || (pad != null && pad.leftTrigger.isPressed));
