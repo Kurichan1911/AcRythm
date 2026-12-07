@@ -1,5 +1,3 @@
-using UnityEditor.Experimental.GraphView;
-using UnityEditor.PackageManager;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -17,9 +15,12 @@ public class titleMenu : MonoBehaviour
     [SerializeField] private GameObject optionsPanel;
 
     [Header("ボタン初期設定")]
-    [SerializeField] private Selectable firstMainButton;
-    [SerializeField] private Selectable firstImportButton;
-    [SerializeField] private Selectable firstOptionsButton;
+    [SerializeField] private GameObject firstMainButton;
+    [SerializeField] private GameObject firstImportButton;
+    [SerializeField] private GameObject firstOptionsButton;
+
+    private GameObject currentPanel;
+    private GameObject currentDefaultButton;
 
     void Start()
     {
@@ -33,10 +34,19 @@ public class titleMenu : MonoBehaviour
     {
         Keyboard kb = Keyboard.current;
         Gamepad pad = Gamepad.current;
-        bool cancel = (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+        bool cancel = (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame);
 
         if (cancel && mainPanel != null && !mainPanel.activeSelf)
+        {
             OpenMain();
+            return;
+        }
+
+        if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null)
+        {
+            if (HasNavigateInput(kb, pad))
+                SelectDefaultButton();
+        }
     }
 
 
@@ -53,13 +63,47 @@ public class titleMenu : MonoBehaviour
 #endif
     }
 
-    private void ShowOnly(GameObject targetPanel, Selectable defaultButton)
+    private void ShowOnly(GameObject targetPanel, GameObject defaultButton)
     {
+        currentPanel = targetPanel;
+        currentDefaultButton = defaultButton;
+
         if (mainPanel != null) mainPanel.SetActive(targetPanel == mainPanel);
         if (musicImportPanel != null) musicImportPanel.SetActive(targetPanel == musicImportPanel);
         if (optionsPanel != null) optionsPanel.SetActive(targetPanel == optionsPanel);
 
-        if (EventSystem.current != null && defaultButton != null)
-            EventSystem.current.SetSelectedGameObject(defaultButton.gameObject);
+        SelectDefaultButton();
+    }
+
+    private void SelectDefaultButton()
+    {
+        if (EventSystem.current == null) return;
+
+        GameObject btn = currentDefaultButton;
+        if (btn == null && currentPanel)
+        {
+            Selectable first = currentPanel.GetComponentInChildren<Selectable>();
+            if (first != null) btn = first.gameObject;
+        }
+
+        if (btn != null)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+            EventSystem.current.SetSelectedGameObject(btn);
+        }
+    }
+
+    private bool HasNavigateInput(Keyboard kb, Gamepad pad)
+    {
+        if (kb != null && (kb.wKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame
+            || kb.aKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame
+            || kb.downArrowKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame))
+            return true;
+
+        if (pad != null && (pad.dpad.ReadValue().sqrMagnitude > 0.1f
+            || pad.leftStick.ReadValue().sqrMagnitude > 0.2f))
+            return true;
+
+        return false;
     }
 }
