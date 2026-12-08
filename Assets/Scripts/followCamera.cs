@@ -23,17 +23,14 @@ public class followCamera : MonoBehaviour
 
     private void LateUpdate()
     {
-        if(Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-        }
-
         Vector2 look = Vector2.zero;
-        if (Mouse.current != null)
-            look += Mouse.current.delta.ReadValue() * mouseSensitivity;
-        if (Gamepad.current != null)
-            look += Gamepad.current.rightStick.ReadValue() * stickSensitivity * Time.deltaTime;
+        if (Cursor.lockState == CursorLockMode.Locked)
+        {
+            if (Mouse.current != null)
+                look += Mouse.current.delta.ReadValue() * mouseSensitivity;
+            if (Gamepad.current != null)
+                look += Gamepad.current.rightStick.ReadValue() * stickSensitivity * Time.deltaTime;
+        }
 
         yaw += look.x;
         pitch = Mathf.Clamp(pitch - look.y, minPitch, maxPitch);
