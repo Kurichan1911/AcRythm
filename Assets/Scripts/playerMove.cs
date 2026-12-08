@@ -12,6 +12,7 @@ public class playerMove : MonoBehaviour
     private CharacterController controller;
     private float verticalVelocity;
     public float speedMul { get; set; } = 1f;
+    public bool moveBlocked { get; set; }
 
     private void Awake()
     {
@@ -25,7 +26,7 @@ public class playerMove : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        Vector2 input = ReadMoveInput();
+        Vector2 input = moveBlocked ? Vector2.zero : ReadMoveInput();
 
         Vector3 forward = cameraTransform.forward;
         forward.y = 0f;
