@@ -167,15 +167,17 @@
 | `statusHud.cs` | **A4 で新規作成済み**。画面左上のプレイヤー HP バー（遅延ダメージゲージ付き）・武器／サブチャージ段階表示と、各敵の頭上に追従する敵 HP バー（＋崩れ残り時間ゲージ）を描画 |
 | `combatSfx.cs` | **A4 で新規作成済み**。効果音再生システム。スロットごとに 3D ポジショニング再生と 2D（UI 系）再生を `is3D` で切り替え可能。`Clip` 空欄時は仮音を自動生成 |
 | `bpmAnalyzer.cs` | **C4 で新規作成済み**。内蔵曲のオフライン解析とメニュー画面でのカスタム曲インポート時解析で共通使用する純 C# の BPM・拍頭オフセット（`firstBeatOffset`）解析クラス（同期版・`Task.Run` 非同期版対応） |
-| `titleMenu.cs`（現 `Assets/Scripts/title/titleManu.cs`） | **C0 で新規作成中**。`Unity UI (uGUI)` の `Canvas` / `Panel` / `Button (On Click)` / `EventSystem` を活用したタイトルメニュー制御（`Main` / `MusicImport` / `Options` パネル切替・シーン遷移・終了） |
+| `menu/titleMenu.cs` | **C0 で新規作成済み**。`protoTitle.unity` 用。`Unity UI (uGUI)` の `Canvas` / `Panel` / `Button` / `EventSystem` を活用したタイトルメニュー制御（`Main` / `MusicImport` / `Options` パネル切替、矢印キー・W/S キー・パッド対応、シーン遷移・終了） |
+| `menu/pauseMenu.cs` | **C0 で新規作成中**。`prototype.unity` から `Esc` / `Start` で開閉し、`Resume` または `protoTitle` シーンへ戻るシステムメニュー（リズム同期の `dspTime` を狂わせないソウルライクのリアルタイムメニュー方式、開いている間はカメラ回転・移動・攻撃入力をブロック） |
 
-### 6.1 直近の状態（タイトルメニュー `protoTitle` を Unity UI で構築中）
+### 6.1 直近の状態（`prototype` シーンから `protoTitle` への遷移メニューを構築中）
 - **`bpmAnalyzer.cs` 動作確認完了（2026-12-04）**: `beatClock` での `firstBeatOffset % secPerBeat` 反映も確認済み。
-- **タイトルメニュー構築中（2026-12-05）**: C# の `OnGUI` 手書きではなく Unity 標準の **`Unity UI (uGUI)`**（`Canvas`・`Canvas Scaler`・`Vertical Layout Group`・`Button` の `On Click()`・`EventSystem`）を活用した構成に変更。`protoTitle.unity` での構築手順とシンプルな `titleMenu` スクリプトを提示済み。
+- **タイトルメニュー `protoTitle.unity` 動作確認完了（2026-12-08）**: `Unity UI (uGUI)` ベースで矢印キー・`W/S` キー操作まで確認完了。続いて本編（`prototype`）から `protoTitle` に戻る `pauseMenu.cs` を実装中。
 
 ## 7. 既知の問題・未対応メモ
 
-- 修正済みを確認したもの: `enemyAttacker.cs` / `playerCombat.cs` / `statusHud.cs` の不要な `using`、`followCamera.cs` の右スティック `Time.deltaTime`、`playerMove.cs` の `turnSpeed`・`speedMul`。
+- 修正済みを確認したもの: `enemyAttacker.cs` / `playerCombat.cs` / `statusHud.cs` / `titleMenu.cs` の不要な `using`、`followCamera.cs` の右スティック `Time.deltaTime`、`playerMove.cs` の `turnSpeed`・`speedMul`。
+- `playerInput.cs` 47 行目: `(kb != null || kb.enterKey.isPressed)` と `||` になっており、キーボード接続時に `attack` が常時押下扱いになるバグを発見（修正コード提示済み）。
 - `combatSfx.cs`: 未使用の `using System.ComponentModel.Design.Serialization;` 1 行あり（動作影響なし）。
 - 過去の綴りミス: フォルダ名・一部アセットに "Rythm" が残っている（現状維持）。
 - 同じ拍に複数の敵が攻撃したときの扱いは、ロックオン実装時に再検討（現状は 1 回のパリィで 1 体のみ）。
