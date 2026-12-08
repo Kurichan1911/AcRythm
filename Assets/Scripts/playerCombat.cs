@@ -118,7 +118,7 @@ public class playerCombat : MonoBehaviour
     void Update()
     {
         double now = AudioSettings.dspTime;
-        if (action == playerAction.Down) return; //倒れたら何もできない
+        if (action == playerAction.Down) return;
 
         bool subPressed = input.sub.pressed;
         bool subHeld = input.sub.held;
