@@ -347,6 +347,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 86765770}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -721,6 +722,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 315119011}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -865,6 +867,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 807851931}
+  serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -898,7 +901,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Resume
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -947,11 +950,12 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0
@@ -1067,6 +1071,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 879211988}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0, y: 0, z: 0}
@@ -1200,6 +1205,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1273832493}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -1498,6 +1504,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::statusHud
   combat: {fileID: 2111874065}
   worldCamera: {fileID: 1983447586}
+  lockOn: {fileID: 2111874069}
   playerBarPos: {x: 28, y: 24}
   playerBarSize: {x: 380, y: 22}
   borderSize: 2
@@ -1514,6 +1521,7 @@ MonoBehaviour:
   enemyHpColor: {r: 0.85, g: 0.22, b: 0.18, a: 0.95}
   chipColor: {r: 0.95, g: 0.8, b: 0.2, a: 0.95}
   staggerColor: {r: 0.25, g: 1, b: 0.45, a: 0.95}
+  lockMarkerColor: {r: 1, g: 0.92, b: 0.3, a: 0.95}
 --- !u!1 &1833266742
 GameObject:
   m_ObjectHideFlags: 0
@@ -1540,6 +1548,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1833266742}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -1668,7 +1677,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1911677142
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1812,7 +1821,7 @@ Transform:
   m_GameObject: {fileID: 1911677141}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3, y: 1, z: 4}
+  m_LocalPosition: {x: -4.99, y: 1, z: 4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1931,6 +1940,10 @@ MonoBehaviour:
   stickSensitivity: 120
   minPitch: -20
   maxPitch: 60
+  lockOn: {fileID: 2111874069}
+  lockFollowSpeed: 12
+  lockPitchOffset: 8
+  resetYawSpeed: 14
 --- !u!114 &1983447589
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2039,6 +2052,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1989638912}
+  serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -2072,7 +2086,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Back to Title
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -2121,11 +2135,12 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656b
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0
@@ -2215,6 +2230,7 @@ GameObject:
   - component: {fileID: 2111874066}
   - component: {fileID: 2111874068}
   - component: {fileID: 2111874067}
+  - component: {fileID: 2111874069}
   m_Layer: 0
   m_Name: player
   m_TagString: Untagged
@@ -2238,6 +2254,7 @@ MonoBehaviour:
   moveSpeed: 5
   turnSpeed: 500
   gravity: -20
+  lockOn: {fileID: 2111874069}
 --- !u!143 &2111874063
 CharacterController:
   m_ObjectHideFlags: 0
@@ -2294,6 +2311,7 @@ MonoBehaviour:
   clock: {fileID: 1617131170}
   playerMoveScript: {fileID: 2111874062}
   bodyRenderer: {fileID: 58597475}
+  lockOn: {fileID: 2111874069}
   currentWeapon: {fileID: 11400000, guid: 566fb32ba1f589743b303d740911fff7, type: 2}
   attackRange: 2
   attackDamage: 5
@@ -2497,6 +2515,26 @@ LineRenderer:
   m_UseWorldSpace: 1
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
+--- !u!114 &2111874069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2111874061}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00d5f56dd496a8c44a255fc6346f29fc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::targetLock
+  input: {fileID: 2111874066}
+  viewCamera: {fileID: 1983447586}
+  lockRange: 20
+  breakDistance: 26
+  autoSwitchOnTargetDown: 1
+  stickSwitchThreshold: 0.6
+  stickResetThreshold: 0.25
+  enableWheelSwitch: 1
 --- !u!1 &2123436008
 GameObject:
   m_ObjectHideFlags: 0

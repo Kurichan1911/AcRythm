@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEditor.UI;
 using UnityEngine;
 
 public class statusHud : MonoBehaviour
@@ -6,6 +7,7 @@ public class statusHud : MonoBehaviour
     [Header("参照")]
     [SerializeField] private playerCombat combat;
     [SerializeField] private Camera worldCamera; //空欄なら自動でCamera.mainを使う
+    [SerializeField] private targetLock lockOn;
 
     [Header("プレイヤーHPバー")]
     [SerializeField] private Vector2 playerBarPos = new Vector2(28f, 24f);
@@ -30,6 +32,7 @@ public class statusHud : MonoBehaviour
     [SerializeField] private Color enemyHpColor = new Color(0.85f, 0.22f, 0.18f, 0.95f);
     [SerializeField] private Color chipColor = new Color(0.95f, 0.8f, 0.2f, 0.95f);
     [SerializeField] private Color staggerColor = new Color(0.25f, 1f, 0.45f, 0.95f);
+    [SerializeField] private Color lockMarkerColor = new Color(1f, 0.92f, 0.3f, 0.95f);
 
     private class chipTracker
     {
@@ -109,6 +112,8 @@ public class statusHud : MonoBehaviour
         //1. 敵の頭上バーを先に描画する(左上UIよりも後ろになるように)
         if (showEnemyBars)
             DrawEnemyBars(uiScale);
+        DrawLockMarker(uiScale);
+
         //2. プレイヤーのHPバーと装備・状態情報を描画
         DrawPlayerHud(uiScale);
 
@@ -261,5 +266,35 @@ public class statusHud : MonoBehaviour
         }
         infoStyle.fontSize = mainFontSize;
         hpNumStyle.fontSize = smallFontSize;
+    }
+
+    private void DrawLockMarker(float uiScale)
+    {
+        if (lockOn == null || !lockOn.isLockedOn) return;
+        if (worldCamera == null) worldCamera = Camera.main;
+        if (worldCamera == null) return;
+
+        Vector3 screenPos = worldCamera.WorldToScreenPoint(lockOn.targetWorldPos);
+        if (screenPos.z <= 0f) return;
+
+        float cx = screenPos.x;
+        float cy = Screen.height - screenPos.y;
+        float dot = 6f * uiScale;
+        float gap = 8f * uiScale;
+        float len = 10f * uiScale;
+        float thick = 3f * uiScale;
+        float outline = Mathf.Max(1f, 1.5f * uiScale);
+
+        DrawOuilineRect(cx - dot * 0.5f, cy - dot * 0.5f, dot, dot, outline, lockMarkerColor);
+        DrawOuilineRect(cx - thick * 0.5f, cy - gap - len, thick, len, outline, lockMarkerColor);
+        DrawOuilineRect(cx - thick * 0.5f, cy - gap, thick, len, outline, lockMarkerColor);
+        DrawOuilineRect(cx - gap - len, cy - thick * 0.5f, len, thick, outline, lockMarkerColor);
+        DrawOuilineRect(cx + gap, cy - thick * 0.5f, len, thick, outline, lockMarkerColor);
+    }
+
+    private void DrawOuilineRect(float x, float y, float w, float h, float border, Color fillColor)
+    {
+        DrawRect(x - border, y - border, w + border * 2f, h + border * 2f, frameColor);
+        DrawRect(x, y, w, h, fillColor);
     }
 }

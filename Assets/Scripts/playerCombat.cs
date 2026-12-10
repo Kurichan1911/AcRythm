@@ -28,6 +28,7 @@ public class playerCombat : MonoBehaviour
     [SerializeField] private beatClock clock;
     [SerializeField] private playerMove playerMoveScript;
     [SerializeField] private Renderer bodyRenderer; //check status with colour
+    [SerializeField] private targetLock lockOn;
 
     [Header("武器")]
     [SerializeField] private weaponData currentWeapon;
@@ -485,6 +486,16 @@ public class playerCombat : MonoBehaviour
     //範囲内で最も近い敵を探す(requireStaggeredなら崩れている敵だけが対象)
     private enemyBase FindTarget(float range, bool requireStaggered)
     {
+        if (lockOn != null && lockOn.isLockedOn)
+        {
+            enemyBase locked = lockOn.currentTarget;
+            if (locked != null && !locked.isDown && (!requireStaggered || locked.isStaggered))
+            {
+                if (Vector3.Distance(transform.position, locked.transform.position) <= range)
+                    return locked;
+            }
+        }
+
         enemyBase best = null;
         float bestDist = range;
         foreach(enemyBase e in enemyBase.all)

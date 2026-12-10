@@ -8,6 +8,7 @@ public class playerMove : MonoBehaviour
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] private float turnSpeed = 720f;
     [SerializeField] private float gravity = -20f;
+    [SerializeField] private targetLock lockOn;
 
     private CharacterController controller;
     private float verticalVelocity;
@@ -37,7 +38,17 @@ public class playerMove : MonoBehaviour
 
         Vector3 moveDir = forward * input.y + right * input.x;
 
-        if (moveDir.sqrMagnitude > 0.001f)
+        if (lockOn != null && lockOn.isLockedOn && speedMul > 0f)
+        {
+            Vector3 toTarget = lockOn.currentTarget.transform.position - transform.position;
+            toTarget.y = 0f;
+            if (toTarget.sqrMagnitude > 0.001f)
+            {
+                Quaternion targetRot = Quaternion.LookRotation(toTarget);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
+            }
+        }
+        else if (moveDir.sqrMagnitude > 0.001f)
         {
             Quaternion targetRot = Quaternion.LookRotation(moveDir);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeed * Time.deltaTime);

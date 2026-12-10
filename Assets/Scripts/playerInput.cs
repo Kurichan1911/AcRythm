@@ -43,9 +43,11 @@ public class playerInput : MonoBehaviour
     public inputButton sub = new inputButton();     //サブ入力 右クリック／L1
     public inputButton guard = new inputButton();   //ガード C／R2
     public inputButton parry = new inputButton();   //パリィ F／L2
+    public inputButton lockOn = new inputButton();  //ロックオン T／ミドルクリック／右スティック押し込み
 
     private bool inputBlocked;
     private bool syncHeldNextTick;
+    public bool isBlocked => inputBlocked;
     public void SetInputBlocked(bool blocked)
     {
         if (inputBlocked == blocked) return;
@@ -66,6 +68,7 @@ public class playerInput : MonoBehaviour
             sub.Tick(now, false);
             guard.Tick(now, false);
             parry.Tick(now, false);
+            lockOn.Tick(now, false);
             return;
         }
 
@@ -73,6 +76,7 @@ public class playerInput : MonoBehaviour
         bool subDown = (mouse != null && mouse.rightButton.isPressed) || (pad != null && pad.leftShoulder.isPressed);
         bool grdDown = (kb != null && kb.cKey.isPressed) || (pad != null && pad.rightTrigger.isPressed);
         bool pryDown = (kb != null && kb.fKey.isPressed) || (pad != null && pad.leftTrigger.isPressed);
+        bool lckDown = (kb != null && kb.tKey.isPressed) || (mouse != null && mouse.middleButton.isPressed) || (pad != null && pad.rightStickButton.isPressed);
 
         if (syncHeldNextTick)
         {
@@ -81,6 +85,7 @@ public class playerInput : MonoBehaviour
             sub.SyncHeld(subDown);
             guard.SyncHeld(grdDown);
             parry.SyncHeld(pryDown);
+            lockOn.SyncHeld(lckDown);
             return;
         }
 
@@ -88,5 +93,6 @@ public class playerInput : MonoBehaviour
         sub.Tick(now, subDown);
         guard.Tick(now, grdDown);
         parry.Tick(now, pryDown);
+        lockOn.Tick(now, lckDown);
     }
 }
