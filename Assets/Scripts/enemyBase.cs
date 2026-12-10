@@ -23,6 +23,7 @@ public abstract class enemyBase : MonoBehaviour
     public float maximumHp => maxHp;
     public double staggerDurationSec => clock != null ? staggerBeats * clock.secPerBeat : 0.0;
     public float topWorldY => bodyCollider != null ? bodyCollider.bounds.max.y : transform.position.y + 1f;
+    public Vector3 centerWorldPos => bodyCollider != null ? bodyCollider.bounds.center : transform.position + Vector3.up * 0.9f;
 
     private float hp;
     private bool staggerShown; //崩れの見た目の間 true

@@ -26,16 +26,34 @@ public class inputButton
 
         held = down;
     }
+
+    public void SyncHeld(bool down)
+    {
+        held = down;
+        pressed = false;
+        released = false;
+    }
 }
 
 //すべての入力をここで読む 他のスクリプトはここを見る
 [DefaultExecutionOrder(-10)]
 public class playerInput : MonoBehaviour
 {
-    public inputButton attack = new inputButton();  //主攻撃 左クリック／R1
+    public inputButton attack = new inputButton();  //主攻撃 左クリック／R1／(Enter)
     public inputButton sub = new inputButton();     //サブ入力 右クリック／L1
     public inputButton guard = new inputButton();   //ガード C／R2
     public inputButton parry = new inputButton();   //パリィ F／L2
+    public inputButton lockOn = new inputButton();  //ロックオン T／ミドルクリック／右スティック押し込み
+
+    private bool inputBlocked;
+    private bool syncHeldNextTick;
+    public bool isBlocked => inputBlocked;
+    public void SetInputBlocked(bool blocked)
+    {
+        if (inputBlocked == blocked) return;
+        inputBlocked = blocked;
+        if (!blocked) syncHeldNextTick = true;
+    }
 
     private void Update()
     {
@@ -44,9 +62,37 @@ public class playerInput : MonoBehaviour
         var pad = Gamepad.current;
         double now = AudioSettings.dspTime;
 
-        attack.Tick(now, (mouse != null && mouse.leftButton.isPressed) || (pad != null && pad.rightShoulder.isPressed));
-        sub.Tick(now, (mouse != null && mouse.rightButton.isPressed) || (pad != null && pad.leftShoulder.isPressed));
-        guard.Tick(now, (kb != null && kb.cKey.isPressed) || (pad != null && pad.rightTrigger.isPressed));
-        parry.Tick(now, (kb != null && kb.fKey.isPressed) || (pad != null && pad.leftTrigger.isPressed));
+        if (inputBlocked)
+        {
+            attack.Tick(now, false);
+            sub.Tick(now, false);
+            guard.Tick(now, false);
+            parry.Tick(now, false);
+            lockOn.Tick(now, false);
+            return;
+        }
+
+        bool atkDown = (mouse != null && mouse.leftButton.isPressed) || (pad != null && pad.rightShoulder.isPressed) || (kb != null && kb.enterKey.isPressed);
+        bool subDown = (mouse != null && mouse.rightButton.isPressed) || (pad != null && pad.leftShoulder.isPressed);
+        bool grdDown = (kb != null && kb.cKey.isPressed) || (pad != null && pad.rightTrigger.isPressed);
+        bool pryDown = (kb != null && kb.fKey.isPressed) || (pad != null && pad.leftTrigger.isPressed);
+        bool lckDown = (kb != null && kb.tKey.isPressed) || (mouse != null && mouse.middleButton.isPressed) || (pad != null && pad.rightStickButton.isPressed);
+
+        if (syncHeldNextTick)
+        {
+            syncHeldNextTick = false;
+            attack.SyncHeld(atkDown);
+            sub.SyncHeld(subDown);
+            guard.SyncHeld(grdDown);
+            parry.SyncHeld(pryDown);
+            lockOn.SyncHeld(lckDown);
+            return;
+        }
+
+        attack.Tick(now, atkDown);
+        sub.Tick(now, subDown);
+        guard.Tick(now, grdDown);
+        parry.Tick(now, pryDown);
+        lockOn.Tick(now, lckDown);
     }
 }
