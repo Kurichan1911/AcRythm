@@ -552,8 +552,7 @@ MonoBehaviour:
   player: {fileID: 2111874065}
   enemy: {fileID: 123549723}
   patterns:
-  - {fileID: 11400000, guid: 1e4cfe17c6434c04a8a363a34e45a4e1, type: 2}
-  - {fileID: 11400000, guid: 097013a142b11de458f1902e074fd6da, type: 2}
+  - {fileID: 11400000, guid: 3f4d29f318a3d46479340b96314a43a4, type: 2}
   gridBeats: 4
   attackFlashSeconds: 0.1
 --- !u!114 &123549729
@@ -1322,6 +1321,7 @@ GameObject:
   - component: {fileID: 1617131171}
   - component: {fileID: 1617131173}
   - component: {fileID: 1617131174}
+  - component: {fileID: 1617131175}
   m_Layer: 0
   m_Name: beatManager
   m_TagString: Untagged
@@ -1345,7 +1345,7 @@ MonoBehaviour:
   bpm: 119.5
   firstBeatOffset: 0.508
   startDelay: 0
-  playOnStart: 1
+  playOnStart: 0
 --- !u!82 &1617131171
 AudioSource:
   m_ObjectHideFlags: 0
@@ -1358,7 +1358,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 16ee56a7210c9734a98f62afcd7c345b, type: 3}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
   Loop: 1
@@ -1522,6 +1522,26 @@ MonoBehaviour:
   chipColor: {r: 0.95, g: 0.8, b: 0.2, a: 0.95}
   staggerColor: {r: 0.25, g: 1, b: 0.45, a: 0.95}
   lockMarkerColor: {r: 1, g: 0.92, b: 0.3, a: 0.95}
+--- !u!114 &1617131175
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1617131169}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 232dd1026acc9a047bc2e819a9848fa7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::songManager
+  clock: {fileID: 1617131170}
+  songs:
+  - {fileID: 11400000, guid: 4eb272debc4dd134aa96f9d8ef6a2d46, type: 2}
+  - {fileID: 11400000, guid: 80b0d58243e33ee40ab4dcda75fb7c9e, type: 2}
+  - {fileID: 11400000, guid: 1a123c1a34e02d140902a0993dab978f, type: 2}
+  playInitialOnStart: 1
+  fadeOutSeconds: 0.35
+  enableDebugSwitchKey: 1
 --- !u!1 &1833266742
 GameObject:
   m_ObjectHideFlags: 0
@@ -1708,7 +1728,6 @@ MonoBehaviour:
   player: {fileID: 2111874065}
   enemy: {fileID: 1911677144}
   patterns:
-  - {fileID: 11400000, guid: 097013a142b11de458f1902e074fd6da, type: 2}
   - {fileID: 11400000, guid: 1e4cfe17c6434c04a8a363a34e45a4e1, type: 2}
   gridBeats: 4
   attackFlashSeconds: 0.1

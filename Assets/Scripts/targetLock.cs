@@ -170,6 +170,8 @@ public class targetLock : MonoBehaviour
                 if (sx <= -stickSwitchThreshold) { stickSwitched = true; return -1; }
                 if (sx >= stickSwitchThreshold) { stickSwitched = true; return 1; }
             }
+            else if (Mathf.Abs(sx) <= stickResetThreshold)
+                stickSwitched = false;
         }
 
         return 0;

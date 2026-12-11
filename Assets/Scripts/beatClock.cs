@@ -1,6 +1,5 @@
 using UnityEngine;
 using System;
-using System.Dynamic;
 
 public class beatClock : MonoBehaviour
 {
@@ -21,6 +20,16 @@ public class beatClock : MonoBehaviour
     public double FirstBeatOffset => firstBeatOffset;
     public double secPerBeat => 60.0 / bpm;
     public bool isPlaying { get; private set; }
+    public float volume
+    {
+        get => audioSource != null ? audioSource.volume : 1f;
+        set { if (audioSource != null) audioSource.volume = Mathf.Clamp01(value); }
+    }
+
+    private void Awake()
+    {
+        if (audioSource != null) audioSource.playOnAwake = false;
+    }
 
     private double startDspTime;
     private int lastBeat = -1;
@@ -48,16 +57,17 @@ public class beatClock : MonoBehaviour
         isPlaying = true;
     }
 
-    public void PlaySong(AudioClip clip, double newBpm, double newFirstBeatOffset = 0.0, bool loop = true)
+    public void PlaySong(AudioClip clip, double newBpm, double newFirstBeatOffset = 0.0, bool loop = true, float newVolume = 1f)
     {
         if (clip == null) return;
 
         audioSource.Stop();
         audioSource.clip = clip;
+        audioSource.volume = Mathf.Clamp01(newVolume);
         bpm = Math.Max(1.0, newBpm);
         firstBeatOffset = newFirstBeatOffset;
 
-        startDspTime = AudioSettings.dspTime + startDelay;
+        startDspTime = AudioSettings.dspTime + Math.Max(0.05, startDelay);
         audioSource.loop = loop;
         audioSource.PlayScheduled(startDspTime);
         lastBeat = -1;
