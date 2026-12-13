@@ -1,8 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
-using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -183,8 +183,15 @@ public static class customSongSession
                 yield break;
             }
 
+            AudioClip clip = DownloadHandlerAudioClip.GetContent(req);
+            if (clip == null)
+            {
+                onCompleted?.Invoke(null, "AudioClipの生成に失敗しました");
+                yield break;
+            }
 
-
+            clip.name = Path.GetFileNameWithoutExtension(filePath);
+            onCompleted?.Invoke(clip, null);
         }
     }
 }

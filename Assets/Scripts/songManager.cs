@@ -1,4 +1,6 @@
+using System.Collections;
 using System.Collections.Generic;
+using Unity.Localization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -37,6 +39,8 @@ public class songManager : MonoBehaviour
     private bool isFading;
     private double fadeStartDsp;
     private float fadeStartVolume;
+    private AudioClip loadedCustomClip;
+    private Coroutine loadCustomCoroutine;
 
     private void Awake()
     {
@@ -45,8 +49,30 @@ public class songManager : MonoBehaviour
 
     void Start()
     {
-        if (playInitialOnStart && songs.Count > 0 && songs[0] != null)
+        if (!playInitialOnStart) return;
+
+        if (customSongSession.hasSelectedSong)
+        {
+            PlaySelectedCustomSong(true);
+            return;
+        }
+
+        if (songs.Count > 0 && songs[0] != null)
             PlayImmediate(songs[0], 0);
+    }
+
+    private void OnDestroy()
+    {
+        if (loadCustomCoroutine != null)
+        {
+            StopCoroutine(loadCustomCoroutine);
+            loadCustomCoroutine = null;
+        }
+        if (loadedCustomClip != null)
+        {
+            Destroy(loadedCustomClip);
+            loadedCustomClip = null;
+        }
     }
 
     void Update()
@@ -126,6 +152,47 @@ public class songManager : MonoBehaviour
             return;
         }
         QueueTransition(clip, disp, bpm, firstBeatOffset, volume, loop, -1);
+    }
+
+    public void PlaySelectedCustomSong(bool immediate = true)
+    {
+        if (!customSongSession.hasSelectedSong) return;
+
+        if (loadCustomCoroutine != null)
+            StopCoroutine(loadCustomCoroutine);
+
+        loadCustomCoroutine = StartCoroutine(LoadAndPlayCustomCoroutine(customSongSession.selectedSong, immediate));
+    }
+
+    private IEnumerator LoadAndPlayCustomCoroutine(customSongEntry entry, bool immediate)
+    {
+        AudioClip loaded = null;
+        string error = null;
+
+        yield return customSongSession.LoadAudioClipCoroutine(entry.filePath, entry.audioType, streamAudio: true, (clip, err) =>
+        {
+            loaded = clip;
+            error = err;
+        });
+
+        loadCustomCoroutine = null;
+
+        if (loaded == null)
+        {
+            Debug.LogWarning($"songManager: 曲のストリーミング読み込み失敗({error})。デフォルト曲で実行します。");
+            if (songs.Count > 0 && songs[0] != null)
+            {
+                PlayImmediate(songs[0], 0);
+            }
+            yield break;
+        }
+
+        AudioClip previousClip = loadedCustomClip;
+        loadedCustomClip = loaded;
+        TransitionToCustom(loaded, entry.displayTitle, entry.bpm, entry.firstBeatOffset, entry.volume, entry.loop, immediate);
+
+        if (!isFading && previousClip != null && previousClip != loadedCustomClip)
+            Destroy(previousClip);
     }
 
     private void QueueTransition(AudioClip clip, string title, double bpm, double offset, float volume, bool loop, int index)
