@@ -51,7 +51,7 @@ public class songManager : MonoBehaviour
     {
         if (!playInitialOnStart) return;
 
-        if (customSongSession.hasSelectedSong)
+        if (customSongsSession.hasSelectedSong)
         {
             PlaySelectedCustomSong(true);
             return;
@@ -156,12 +156,12 @@ public class songManager : MonoBehaviour
 
     public void PlaySelectedCustomSong(bool immediate = true)
     {
-        if (!customSongSession.hasSelectedSong) return;
+        if (!customSongsSession.hasSelectedSong) return;
 
         if (loadCustomCoroutine != null)
             StopCoroutine(loadCustomCoroutine);
 
-        loadCustomCoroutine = StartCoroutine(LoadAndPlayCustomCoroutine(customSongSession.selectedSong, immediate));
+        loadCustomCoroutine = StartCoroutine(LoadAndPlayCustomCoroutine(customSongsSession.selectedSong, immediate));
     }
 
     private IEnumerator LoadAndPlayCustomCoroutine(customSongEntry entry, bool immediate)
@@ -169,7 +169,7 @@ public class songManager : MonoBehaviour
         AudioClip loaded = null;
         string error = null;
 
-        yield return customSongSession.LoadAudioClipCoroutine(entry.filePath, entry.audioType, streamAudio: true, (clip, err) =>
+        yield return customSongsSession.LoadAudioClipCoroutine(entry.filePath, entry.audioType, streamAudio: true, (clip, err) =>
         {
             loaded = clip;
             error = err;

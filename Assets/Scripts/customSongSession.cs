@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -18,11 +17,12 @@ public class customSongEntry
     public float volume = 1.0f;
     public bool loop = true;
     public bool hasAnalyzed = false;
+    public float confidence = 0f;
 
     public string displayTitle => !string.IsNullOrEmpty(title) ? title : Path.GetFileNameWithoutExtension(filePath);
 }
 
-public static class customSongSession
+public static class customSongsSession
 {
     public static customSongEntry selectedSong { get; private set; }
     public static bool hasSelectedSong => selectedSong != null && !string.IsNullOrEmpty(selectedSong.filePath);
@@ -55,13 +55,32 @@ public static class customSongSession
             firstBeatOffset = entry.firstBeatOffset,
             volume = Mathf.Clamp01(entry.volume),
             loop = entry.loop,
-            hasAnalyzed = entry.hasAnalyzed
+            hasAnalyzed = entry.hasAnalyzed,
+            confidence = entry.confidence
         };
     }
 
     public static void ClearSelection()
     {
         selectedSong = null;
+    }
+
+    public static void SaveToCache(customSongEntry entry)
+    {
+        if (entry == null || string.IsNullOrEmpty(entry.filePath)) return;
+
+        customSongCache.Set(entry);
+
+        if (hasSelectedSong && string.Equals(
+            Path.GetFullPath(selectedSong.filePath),
+            Path.GetFullPath(entry.filePath),
+            StringComparison.OrdinalIgnoreCase))
+        {
+            selectedSong.bpm = Math.Max(1.0, entry.bpm);
+            selectedSong.firstBeatOffset = entry.firstBeatOffset;
+            selectedSong.confidence = entry.confidence;
+            selectedSong.hasAnalyzed = entry.hasAnalyzed;
+        }
     }
 
     public static bool TryGetAudioType(string path, out AudioType audioType)
@@ -94,16 +113,19 @@ public static class customSongSession
         {
             if (!TryGetAudioType(path, out AudioType type)) continue;
 
+            bool cached = customSongCache.TryGet(path, out double cachedBpm, out double cachedOffset, out float cachedConf);
+
             list.Add(new customSongEntry
             {
                 filePath = path,
                 title = Path.GetFileNameWithoutExtension(path),
                 audioType = type,
-                bpm = 120,
-                firstBeatOffset = 0.0,
+                bpm = cached ? cachedBpm : 120.0,
+                firstBeatOffset = cached ? cachedOffset : 0.0,
                 volume = 1.0f,
                 loop = true,
-                hasAnalyzed = false
+                hasAnalyzed = cached,
+                confidence = cached ? cachedConf : 0f
             });
         }
 
@@ -165,6 +187,12 @@ public static class customSongSession
         if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
         {
             onCompleted?.Invoke(null, "ファイルが見つかりません");
+            yield break;
+        }
+
+        if (audioType == AudioType.UNKNOWN && !TryGetAudioType(filePath, out audioType))
+        {
+            onCompleted?.Invoke(null, "非対応のファイル形式です。(.wav / .ogg のみ対応)");
             yield break;
         }
 
