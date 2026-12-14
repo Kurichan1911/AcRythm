@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using Unity.Localization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 

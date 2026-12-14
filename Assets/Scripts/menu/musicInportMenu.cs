@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -66,7 +65,7 @@ public class musicInportMenu : MonoBehaviour
         RefreshList(destPath);
         StartAnalyzeSelected(false);
 #else
-        customSongSession.OpenCustomSongFolder();
+        customSongsSession.OpenCustomSongFolder();
         lastMessage = "フォルダに .wav / .ogg を入れたあと、「一覧を更新」を押してください。";
         UpdateUI();
 #endif
@@ -430,7 +429,6 @@ public class musicInportMenu : MonoBehaviour
             if (entries.Count == 0)
             {
                 songListText.text = "曲がありません。\n 「ファイルを追加」または「ファイルを開く」から .wav / .ogg を入れてください。";
-                return;
             }
 
             int total = entries.Count;
@@ -455,7 +453,7 @@ public class musicInportMenu : MonoBehaviour
             songListText.text = sb.ToString();
         }
 
-        if (detailText != null)
+        else
         {
             if (!TryGetCurrentEntry(out customSongEntry cur))
             {
