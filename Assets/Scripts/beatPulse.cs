@@ -12,11 +12,6 @@ public class beatPulse : MonoBehaviour
     {
         baseScale = transform.localScale;
     }
-
-    void Start()
-    {
-        
-    }
     
     void Update()
     {
