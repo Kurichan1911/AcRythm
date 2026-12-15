@@ -74,7 +74,7 @@ public class musicInportMenu : MonoBehaviour
     public void OnClickOpenFolder()
     {
         customSongsSession.OpenCustomSongFolder();
-        lastMessage = "カスタム局フォルダを開きました。 .wav / .ogg を入れたら「一覧を更新」を押してください。";
+        lastMessage = "カスタム曲フォルダを開きました。 .wav / .ogg を入れたら「一覧を更新」を押してください。";
         UpdateUI();
     }
 
@@ -456,7 +456,7 @@ public class musicInportMenu : MonoBehaviour
             }
         }
 
-        else
+        if (detailText != null)
         {
             if (!TryGetCurrentEntry(out customSongEntry cur))
             {
