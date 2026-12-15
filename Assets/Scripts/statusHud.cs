@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEditor.UI;
 using UnityEngine;
 
 public class statusHud : MonoBehaviour
@@ -287,7 +286,7 @@ public class statusHud : MonoBehaviour
 
         DrawOuilineRect(cx - dot * 0.5f, cy - dot * 0.5f, dot, dot, outline, lockMarkerColor);
         DrawOuilineRect(cx - thick * 0.5f, cy - gap - len, thick, len, outline, lockMarkerColor);
-        DrawOuilineRect(cx - thick * 0.5f, cy - gap, thick, len, outline, lockMarkerColor);
+        DrawOuilineRect(cx - thick * 0.5f, cy + gap, thick, len, outline, lockMarkerColor);
         DrawOuilineRect(cx - gap - len, cy - thick * 0.5f, len, thick, outline, lockMarkerColor);
         DrawOuilineRect(cx + gap, cy - thick * 0.5f, len, thick, outline, lockMarkerColor);
     }

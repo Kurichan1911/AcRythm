@@ -44,6 +44,30 @@ public class enemyAttacker : MonoBehaviour
     private double lastWindupShownDsp = -1; //最後に予備動作を出した時刻
     private double lastImpactShownDsp = -1; //最後に攻撃を出した時刻
 
+    private void OnEnable()
+    {
+        if (clock != null) clock.OnSongChanged += HandleSongChanged;
+    }
+
+    private void OnDisable()
+    {
+        if (clock != null) clock.OnSongChanged -= HandleSongChanged;
+    }
+
+    private void HandleSongChanged()
+    {
+        activeWindups.Clear();
+        activeAttacks.Clear();
+        patternRunning = false;
+        flashEndDsp = -1;
+        lastWindupShownDsp = -1;
+        lastImpactShownDsp = -1;
+        nextStartBeat = double.NaN;
+
+        if (enemy != null && !enemy.isDown && !enemy.isStaggered)
+            enemy.ShowIdle();
+    }
+
     private void Update()
     {
         if (!clock.isPlaying || enemy.isDown || patterns.Count == 0) return;
