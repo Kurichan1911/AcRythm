@@ -456,7 +456,7 @@ public class musicInportMenu : MonoBehaviour
             }
         }
 
-        if (detailText != null)
+        else
         {
             if (!TryGetCurrentEntry(out customSongEntry cur))
             {
