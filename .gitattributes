@@ -31,6 +31,6 @@
 *.mat merge=unityyamlmerge eol=lf
 *.anim merge=unityyamlmerge eol=lf
 *.controller merge=unityyamlmerge eol=lf
-*.cs text eol=lf
+*.cs text eol=crlf
 # Default: let Git normalize text files
 * text=auto eol=lf

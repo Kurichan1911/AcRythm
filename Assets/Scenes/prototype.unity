@@ -998,7 +998,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &879211989
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1213,10 +1213,10 @@ RectTransform:
   - {fileID: 807851932}
   m_Father: {fileID: 315119012}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 180, y: -40}
+  m_SizeDelta: {x: 360, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1290486809
 GameObject:
@@ -1577,10 +1577,10 @@ RectTransform:
   - {fileID: 1989638913}
   m_Father: {fileID: 315119012}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 180, y: -140}
+  m_SizeDelta: {x: 360, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1833266744
 MonoBehaviour:
@@ -2331,6 +2331,7 @@ MonoBehaviour:
   playerMoveScript: {fileID: 2111874062}
   bodyRenderer: {fileID: 58597475}
   lockOn: {fileID: 2111874069}
+  weaponRig: {fileID: 0}
   currentWeapon: {fileID: 11400000, guid: 566fb32ba1f589743b303d740911fff7, type: 2}
   attackRange: 2
   attackDamage: 5
