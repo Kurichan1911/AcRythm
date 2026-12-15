@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using UnityEditor;
 using UnityEngine;
 
 [Serializable]
@@ -45,7 +44,7 @@ public static class customSongCache
         {
             customSongCacheRecord r = cache.items[i];
             if (!string.Equals(r.fileName, name, StringComparison.OrdinalIgnoreCase)) continue;
-            if (r.fileSize != info.Length || r.lastWriteUtcTicks != info.LastAccessTimeUtc.Ticks) return false;
+            if (r.fileSize != info.Length || r.lastWriteUtcTicks != info.LastWriteTimeUtc.Ticks) return false;
 
             bpm = Math.Max(1.0, r.bpm);
             firstBeatOffset = r.firstBeatOffset;
@@ -81,7 +80,7 @@ public static class customSongCache
         }
 
         record.fileSize = info.Length;
-        record.lastWriteUtcTicks = info.LastAccessTimeUtc.Ticks;
+        record.lastWriteUtcTicks = info.LastWriteTimeUtc.Ticks;
         record.bpm = Math.Max(1.0, entry.bpm);
         record.firstBeatOffset = entry.firstBeatOffset;
         record.confidence = entry.confidence;

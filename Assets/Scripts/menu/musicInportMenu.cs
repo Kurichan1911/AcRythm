@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -66,7 +65,7 @@ public class musicInportMenu : MonoBehaviour
         RefreshList(destPath);
         StartAnalyzeSelected(false);
 #else
-        customSongSession.OpenCustomSongFolder();
+        customSongsSession.OpenCustomSongFolder();
         lastMessage = "フォルダに .wav / .ogg を入れたあと、「一覧を更新」を押してください。";
         UpdateUI();
 #endif
@@ -430,29 +429,31 @@ public class musicInportMenu : MonoBehaviour
             if (entries.Count == 0)
             {
                 songListText.text = "曲がありません。\n 「ファイルを追加」または「ファイルを開く」から .wav / .ogg を入れてください。";
-                return;
             }
 
-            int total = entries.Count;
-            int visible = Math.Min(maxVisibleItem, total);
-            int start = Mathf.Clamp(cursorIndex - visible / 2, 0, Math.Max(0, total - visible));
-
-            string activeFullPath = customSongsSession.hasSelectedSong ? Path.GetFullPath(customSongsSession.selectedSong.filePath) : null;
-
-            StringBuilder sb = new StringBuilder();
-            sb.AppendLine($"曲一覧 ({cursorIndex + 1} / {total})");
-            for (int i = start; i < start + visible; i++)
+            else
             {
-                customSongEntry e = entries[i];
-                string cursor = (i == cursorIndex) ? "> " : "  ";
-                string ext = Path.GetExtension(e.filePath).ToLowerInvariant();
-                bool isActive = !string.IsNullOrEmpty(activeFullPath) && string.Equals(Path.GetFullPath(e.filePath), activeFullPath, StringComparison.OrdinalIgnoreCase);
-                string mark = isActive ? "[使用中]" : "";
-                string bpmTag = e.hasAnalyzed ? $"BPM {e.bpm:0.##}" : "未解析";
-                sb.AppendLine($"{cursor}{i + 1}. {e.displayTitle} ({ext} / {bpmTag}){mark}");
-            }
+                int total = entries.Count;
+                int visible = Math.Min(maxVisibleItem, total);
+                int start = Mathf.Clamp(cursorIndex - visible / 2, 0, Math.Max(0, total - visible));
 
-            songListText.text = sb.ToString();
+                string activeFullPath = customSongsSession.hasSelectedSong ? Path.GetFullPath(customSongsSession.selectedSong.filePath) : null;
+
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine($"曲一覧 ({cursorIndex + 1} / {total})");
+                for (int i = start; i < start + visible; i++)
+                {
+                    customSongEntry e = entries[i];
+                    string cursor = (i == cursorIndex) ? "> " : "  ";
+                    string ext = Path.GetExtension(e.filePath).ToLowerInvariant();
+                    bool isActive = !string.IsNullOrEmpty(activeFullPath) && string.Equals(Path.GetFullPath(e.filePath), activeFullPath, StringComparison.OrdinalIgnoreCase);
+                    string mark = isActive ? "[使用中]" : "";
+                    string bpmTag = e.hasAnalyzed ? $"BPM {e.bpm:0.##}" : "未解析";
+                    sb.AppendLine($"{cursor}{i + 1}. {e.displayTitle} ({ext} / {bpmTag}){mark}");
+                }
+
+                songListText.text = sb.ToString();
+            }
         }
 
         if (detailText != null)
