@@ -2250,6 +2250,7 @@ GameObject:
   - component: {fileID: 2111874068}
   - component: {fileID: 2111874067}
   - component: {fileID: 2111874069}
+  - component: {fileID: 2111874070}
   m_Layer: 0
   m_Name: player
   m_TagString: Untagged
@@ -2332,7 +2333,7 @@ MonoBehaviour:
   bodyRenderer: {fileID: 58597475}
   lockOn: {fileID: 2111874069}
   weaponRig: {fileID: 0}
-  currentWeapon: {fileID: 11400000, guid: 566fb32ba1f589743b303d740911fff7, type: 2}
+  currentWeapon: {fileID: 11400000, guid: 8e4671033a67e6c40ad4e5a0357f5300, type: 2}
   attackRange: 2
   attackDamage: 5
   attackBeats: 1
@@ -2555,6 +2556,32 @@ MonoBehaviour:
   stickSwitchThreshold: 0.6
   stickResetThreshold: 0.25
   enableWheelSwitch: 1
+--- !u!114 &2111874070
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2111874061}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e95c81ff0c27104ea594f3c00265c1f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::playerWeapon
+  combat: {fileID: 2111874065}
+  swingPivot: {fileID: 0}
+  gripSocket: {fileID: 0}
+  fallbackMaterial: {fileID: 0}
+  hitLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxStepAngleDeg: 12
+  pivotLocalOffset: {x: 0, y: 0.15, z: 0.15}
+  swingArmReach: 0.45
+  activeDurRatio: 0.65
+  minSwingSec: 0.1
+  maxSwingSec: 0.28
+  poseLerpSpeed: 18
 --- !u!1 &2123436008
 GameObject:
   m_ObjectHideFlags: 0
