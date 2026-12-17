@@ -2333,7 +2333,7 @@ MonoBehaviour:
   bodyRenderer: {fileID: 58597475}
   lockOn: {fileID: 2111874069}
   weaponRig: {fileID: 0}
-  currentWeapon: {fileID: 11400000, guid: 8e4671033a67e6c40ad4e5a0357f5300, type: 2}
+  currentWeapon: {fileID: 11400000, guid: 3647bdffa5f488f4abd2dcedbeae87d9, type: 2}
   attackRange: 2
   attackDamage: 5
   attackBeats: 1
