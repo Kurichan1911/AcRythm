@@ -1,6 +1,5 @@
 using UnityEngine;
 using System;
-using TMPro;
 
 public enum playerAction { Free, Holding, SubCharging, Attack, Guard, Parry, Recovery, Riposte, Down }
 public enum defenceResult { Hit, Guarded, Parried, Countered }
@@ -383,13 +382,6 @@ public class playerCombat : MonoBehaviour
             weaponRig.CancelSwing();
     }
 
-    private void AppluAttackHit(float damage)
-    {
-        enemyBase hitTarget = FindTarget(currentAttackRange, false);
-        if (hitTarget != null) hitTarget.TakeDamage(damage);
-    }
-
-    //攻撃の当たり判定(プロトタイプ中は距離で判定している。将来的には武器モデルのコライダー判定に差し替える)
     private void ApplyAttackHit(float damage)
     {
         enemyBase hitTarget = FindTarget(currentAttackRange, false);

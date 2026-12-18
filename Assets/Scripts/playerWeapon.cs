@@ -1,26 +1,58 @@
-using NUnit.Framework;
+using JetBrains.Annotations;
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using TMPro;
-using UnityEditor.Build;
-using UnityEditor.TerrainTools;
 using UnityEngine;
+
+[Serializable]
+public struct weaponPose
+{
+    public Vector3 gripPos;
+    public Vector3 gripEuler;
+
+    public weaponPose(float px, float py, float pz, float rx, float ry, float rz)
+    {
+        gripPos = new Vector3(px, py, pz);
+        gripEuler = new Vector3(rx, ry, rz);
+    }
+}
 
 [DefaultExecutionOrder(5)]
 public class playerWeapon : MonoBehaviour
 {
+    private const string previewObjName = "__preview_weapon__";
+
+    //Animationステート名ハッシュ(矢印不要・つくりたいステートだけAnimatorに置けば自動で再生される)
+    private static readonly int hashIdle = Animator.StringToHash("Idle");
+    private static readonly int hashHold = Animator.StringToHash("Hold");
+    private static readonly int hashHoldCounter = Animator.StringToHash("HoldCounter");
+    private static readonly int hashIaiHold = Animator.StringToHash("IaiHold");
+    private static readonly int hashSubCharge = Animator.StringToHash("SubCharge");
+    private static readonly int hashAttackR = Animator.StringToHash("Attack_R");
+    private static readonly int hashAttackL = Animator.StringToHash("Attack_L");
+    private static readonly int hashGuard = Animator.StringToHash("Guard");
+    private static readonly int hashParry = Animator.StringToHash("Parry");
+    private static readonly int hashRecovery = Animator.StringToHash("Recovery");
+    private static readonly int hashRiposte = Animator.StringToHash("Riposte");
+    private static readonly int hashDown = Animator.StringToHash("Down");
+    private static readonly int hashChargeRatio = Animator.StringToHash("ChargeRatio");
+
     [Header("参照")]
     [SerializeField] private playerCombat combat;
+    [SerializeField] private Transform rigRoot;
     [SerializeField] private Transform swingPivot;
     [SerializeField] private Transform gripSocket;
     [SerializeField] private Material fallbackMaterial;
+
+    [Header("Unity Animation(Animator) 連携")]
+    [SerializeField] private bool useAnimator = true;
+    [SerializeField] private Animator motionAnimator;
+    [SerializeField, Min(0f)] private float animBlendSec = 0.08f;
 
     [Header("当たり判定")]
     [SerializeField] private LayerMask hitLayerMask = ~0;
     [SerializeField, Min(4f)] private float maxStepAngleDeg = 12f;
 
-    [Header("スイング・姿勢設定")]
+    [Header("スイング・姿勢設定規定値")]
     [SerializeField] private Vector3 pivotLocalOffset = new Vector3(0f, 0.15f, 0.15f);
     [SerializeField] private float swingArmReach = 0.45f; //武器を振るときに腕を前に出す距離
     [SerializeField, UnityEngine.Range(0.2f, 1f)] private float activeDurRatio = 0.65f;
@@ -28,14 +60,32 @@ public class playerWeapon : MonoBehaviour
     [SerializeField] private float maxSwingSec = 0.28f;
     [SerializeField] private float poseLerpSpeed = 18f;
 
+    [Header("構えポーズ調整(Animationにないステートはこの数値で動かす)")]
+    [SerializeField] private weaponPose idlePose = new weaponPose(0.36f, -0.10f, 0.12f, -35f, -12f, -10f);
+    [SerializeField] private weaponPose holdPose = new weaponPose(0.40f, 0.08f, 0.02f, -55f, 48f, 20f);
+    [SerializeField] private weaponPose holdCounterPose = new weaponPose(0.42f, 0.14f, -0.02f, -68f, 58f, 24f);
+    [SerializeField] private weaponPose iaiHoldPose = new weaponPose(-0.28f, -0.14f, 0.08f, 8f, -72f, 0f);
+    [SerializeField] private weaponPose subChargeStartPose = new weaponPose(0.38f, 0.16f, 0.00f, 75f, 40f, 25f);
+    [SerializeField] private weaponPose guardPose = new weaponPose(0.26f, 0.02f, 0.35f, -20f, -70f, -55f);
+    [SerializeField] private weaponPose parryPose = new weaponPose(0.10f, 0.16f, 0.45f, -30f, -55f, 35f);
+    [SerializeField] private weaponPose recoveryPose = new weaponPose(0.46f, -0.24f, 0.12f, 25f, 45f, -30f);
+    [SerializeField] private weaponPose downPose = new weaponPose(0.35f, -0.38f, 0.12f, 70f, 10f, 0f);
+
     private readonly HashSet<enemyBase> hitEnemies = new HashSet<enemyBase>();
     private readonly List<enemyBase> pendingHitEnemies = new List<enemyBase>();
     private readonly Collider[] overlapBuffer = new Collider[16];
 
+    private RuntimeAnimatorController defaultController;
     private weaponData equippedData;
     private GameObject currentModelInstance;
     private weaponHitbox activeHitbox;
     private Material runtimeFallbackMat;
+
+    private bool hasAnimIdle, hasAnimHold, hasAnimHoldCounter, hasAnimIaiHold, hasAnimSubCharge;
+    private bool hasAnimAttackR, hasAnimAttackL, hasAnimGuard, hasAnimParry, hasAnimRecovery, hasAnimRiposte, hasAnimDown;
+    private bool hasChargeRatioParam;
+    private int activeSwingAnimHash;
+    private int currentLoopAnimHash;
 
     private bool isSwinging;
     private bool inFollowThrough;
@@ -47,7 +97,7 @@ public class playerWeapon : MonoBehaviour
     private double riposteDurSec;
 
     private int swingSide = 1; //+1: 左振り, -1: 右振り
-    private float lastEvaluatedT = 1f;
+    private float lastEvaluatedT = -1f;
     private float currentDmg;
     private bool waitingDmgResolve;
 
@@ -55,6 +105,10 @@ public class playerWeapon : MonoBehaviour
     {
         if (combat == null) combat = GetComponent<playerCombat>();
         EnsureSockets();
+        ClearEditorPreviewWeapon();
+
+        if (motionAnimator != null)
+            defaultController = motionAnimator.runtimeAnimatorController;
     }
 
     private void Start()
@@ -71,26 +125,104 @@ public class playerWeapon : MonoBehaviour
             Destroy(runtimeFallbackMat);
     }
 
+    [ContextMenu("1．武器ソケットをシーン上に作成・揃える")]
+    public void SetupSocketInScene()
+    {
+        if (combat == null) combat = GetComponent<playerCombat>();
+        EnsureSockets();
+        swingPivot.localPosition = pivotLocalOffset;
+        swingPivot.localRotation = Quaternion.identity;
+        gripSocket.localPosition = idlePose.gripPos;
+        gripSocket.localRotation = Quaternion.Euler(idlePose.gripEuler);
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(this);
+#endif
+    }
+
+    [ContextMenu("2．現在の武器モデルをシーン上でプレビュー表示する")]
+    public void SpawnEditorPreviewWeapon()
+    {
+        SetupSocketInScene();
+        ClearEditorPreviewWeapon();
+
+        weaponData data = combat != null ? combat.weapon : null;
+        if (data == null || data.weaponPrefab == null)
+        {
+            Debug.LogWarning("playerWeapon: playerCombatのCurrent Weapon、またはWeapon Prefabが未設定です。");
+            return;
+        }
+
+        GameObject preview = Instantiate(data.weaponPrefab, gripSocket);
+        preview.name = previewObjName;
+        preview.transform.localPosition = Vector3.zero;
+        preview.transform.localRotation = Quaternion.identity;
+        preview.transform.localScale = Vector3.one;
+    }
+
+    [ContextMenu("3．プレビュー用モデルを消す")]
+    public void ClearEditorPreviewWeapon()
+    {
+        if (gripSocket == null) return;
+        for (int i = gripSocket.childCount - 1; i >= 0; i--)
+        {
+            Transform child = gripSocket.GetChild(i);
+            if (child != null && child.name == previewObjName)
+                DestroySafe(child.gameObject);
+        }
+    }
+
     private void EnsureSockets()
     {
+        if (rigRoot == null)
+        {
+            Transform foundRig = transform.Find("weaponRigRoot");
+            if (foundRig != null) rigRoot = foundRig;
+            else
+            {
+                GameObject rigGo = new GameObject("weaponRigRoot");
+                rigRoot = rigGo.transform;
+                rigRoot.SetParent(transform, false);
+                rigRoot.localPosition = Vector3.zero;
+                rigRoot.localRotation = Quaternion.identity;
+                rigRoot.localScale = Vector3.one;
+            }
+        }
+
+        if (motionAnimator == null && rigRoot != null)
+        {
+            motionAnimator = rigRoot.GetComponent<Animator>();
+            if (motionAnimator == null && !Application.isPlaying)
+                motionAnimator = rigRoot.gameObject.AddComponent<Animator>();
+        }
+
         if (swingPivot == null)
         {
-            GameObject pivotGo = new GameObject("weaponSwingPivot");
-            swingPivot = pivotGo.transform;
-            swingPivot.SetParent(transform, false);
-            swingPivot.localPosition = pivotLocalOffset;
-            swingPivot.localRotation = Quaternion.identity;
-            swingPivot.localScale = Vector3.one;
+            Transform foundPivot = rigRoot.Find("weaponSwingPivot");
+            if (foundPivot != null) swingPivot = foundPivot;
+            else
+            {
+                GameObject pivotGo = new GameObject("weaponSwingPivot");
+                swingPivot = pivotGo.transform;
+                swingPivot.SetParent(transform, false);
+                swingPivot.localPosition = pivotLocalOffset;
+                swingPivot.localRotation = Quaternion.identity;
+                swingPivot.localScale = Vector3.one;
+            }
         }
 
         if (gripSocket == null)
         {
-            GameObject gripGo = new GameObject("weaponGripSocket");
-            gripSocket = gripGo.transform;
-            gripSocket.SetParent(swingPivot, false);
-            gripSocket.localPosition = new Vector3(0.36f, -0.10f, 0.12f);
-            gripSocket.localRotation = Quaternion.identity;
-            gripSocket.localScale = Vector3.one;
+            Transform foundGrip = swingPivot.Find("weaponGripSocket");
+            if (foundGrip != null) gripSocket = foundGrip;
+            else
+            {
+                GameObject gripGo = new GameObject("weaponGripSocket");
+                gripSocket = gripGo.transform;
+                gripSocket.SetParent(swingPivot, false);
+                gripSocket.localPosition = new Vector3(0.36f, -0.10f, 0.12f);
+                gripSocket.localRotation = Quaternion.identity;
+                gripSocket.localScale = Vector3.one;
+            }
         }
     }
 
@@ -104,7 +236,7 @@ public class playerWeapon : MonoBehaviour
         if (combat != null && equippedData != combat.weapon)
             SyncWeapon(combat.weapon);
 
-
+        int firstSide = (equippedData != null && equippedData.firstSwingFromLeft) ? -1 : 1;
         if (startDsp - lastSwingEndDsp > 0.7)
             swingSide = 1;
         else
@@ -118,7 +250,7 @@ public class playerWeapon : MonoBehaviour
         lastSwingEndDsp = startDsp + swingActiveSec;
         currentDmg = dmg;
         waitingDmgResolve = waitDmgResolve;
-        lastEvaluatedT = 1f;
+        lastEvaluatedT = -1f;
 
         hitEnemies.Clear();
         pendingHitEnemies.Clear();

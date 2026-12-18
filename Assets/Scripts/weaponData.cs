@@ -53,7 +53,17 @@ public class weaponData : ScriptableObject
     [Header("モデル・当たり判定")]
     public GameObject weaponPrefab;
     [Min(0.2f)] public float bladeLength = 1.0f;
-    [Range(40f, 200f)] public float swingArcDeg = 120f;
+
+    [Header("武器ごとのモーション調整")]
+    //UnityのAnimationを使う場合
+    [Range(40f, 200f)] public float swingArcDeg = 120f; //スイング時の振り幅角度(°)
+    [Range(-90f, 90f)] public float slashTiltDeg = 15f; //斬撃の傾き(0=水平, +25=右上→左下袈裟, +85=縦叩き付け, -25=斬り上げ)
+    public bool firstSwingFromLeft = false; //trueにすると初段を左から斬る
+    [Range(0.15f, 1.5f)] public float swingDurRatio = 0.65f; //attackDurationに対するスイング動作の長さ割合
+    [Min(0.05f)] public float minSwingSec = 0.10f; //高BPM時の最短スイング秒数
+    [Min(0.05f)] public float maxSwingSec = 0.30f; //低BPM時の最長スイング秒数
+    public AnimationCurve swingCurve = new AnimationCurve(new Keyframe(0f, 0f, 0f, 2.5f), new Keyframe(1f, 1f, 0f, 0f)); //スイング速度カーブ(横0~1: 時間, 縦0~1: 振り進み具合)
+    [Range(0f, 1f)] public float hitEndDown = 0.90f; //スイングの何割目で当たり判定をオフにするか(0~1)
 
     public float releaseWeight => 1f - pressWeight;
 
