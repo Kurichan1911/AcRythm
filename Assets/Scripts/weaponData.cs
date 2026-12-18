@@ -50,6 +50,11 @@ public class weaponData : ScriptableObject
     [Range(0f, 1f)] public float subChargeTakenDmgMul = 0.8f; //チャージ中の被ダメージ倍率(0.8 = 20%軽減)
     [Min(0f)] public float subChargePoise = 20f;　//チャージ中のひるみ耐久値(受けたダメージがこれを超えるとひるむ)
 
+    [Header("モデル・当たり判定")]
+    public GameObject weaponPrefab;
+    [Min(0.2f)] public float bladeLength = 1.0f;
+    [Range(40f, 200f)] public float swingArcDeg = 120f;
+
     public float releaseWeight => 1f - pressWeight;
 
 

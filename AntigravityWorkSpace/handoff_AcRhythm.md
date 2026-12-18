@@ -1,6 +1,6 @@
 # AcRhythm 引き継ぎドキュメント
 
-作成日: 2026-11-24 / 最終更新: 2026-12-11 / 対象: **Unity 6000.7.0f1（Unity 6.7 LTS）** の 3D アクション × リズムゲーム（プロトタイプ段階）
+作成日: 2026-11-24 / 最終更新: 2026-12-15 / 対象: **Unity 6000.7.0f1（Unity 6.7 LTS）** の 3D アクション × リズムゲーム（プロトタイプ段階）
 このドキュメントは、別の AI がこのプロジェクトの作業を引き継ぐためのものです。**先に「2. ユーザーとの作業ルール」を必ず読んでください。**
 
 ---
@@ -22,16 +22,16 @@
 
 1. **新規スクリプトは「全文」をチャット上で見せる。既存スクリプトについては、全体の 6 割以上に変更が加えられる場合を除いて変更点のみを提示する**。ヒントだけ、ファイル渡しは不可。ユーザーが自分で打ち込む。
 2. ユーザーは**Unity の編集操作を 1 から優しく**教えてほしい（右クリックのメニュー名、どの欄に何をドラッグするか、まで書く）。
-3. **ユーザーの命名規則に合わせる**: クラス名・メンバーともに lowerCamelCase（例: `beatClock`, `playerCombat`, `enemyBase`, `secPerBeat`, `currentBeat`）。
-4. **ユーザーが発言した際には、毎回 Unity プロジェクト（`AcRythm` フォルダ）のデータをチェックする**。Unity のプロジェクトデータ（`Assets/`・`ProjectSettings/`・`Packages/` 等）は**読み取り専用**とし、特別な許可がない限り変更を加えない（編集してよいのは `AcRythm/AntigravityWorkSpace/handoff_AcRhythm.md` のみ）。最新のプロジェクトファイルを必ず読み直してから診断する（過去に古いバージョンから誤診した前例がある）。ミスはユーザーのコードでも自分の説明でも率直に指摘・訂正する。
+3. **ユーザーの命名規則に合わせる**: クラス名・メンバーともに lowerCamelCase（例: `beatClock`, `playerCombat`, `enemyBase`, `secPerBeat`, `currentBeat`）。メソッド名は PascalCase。
+4. **ユーザーが発言した際には、毎回 Unity プロジェクト（`AcRythm` フォルダ／ブランチ `kuri's_Workspace` 限定）のデータをチェックする**。Unity のプロジェクトデータ（`Assets/`・`ProjectSettings/`・`Packages/` 等）は**読み取り専用**とし、特別な許可がない限り変更を加えない（編集してよいのは `AcRythm/AntigravityWorkSpace/handoff_AcRhythm.md` のみ）。最新のプロジェクトファイルを必ず読み直してから診断する（過去に古いバージョンから誤診した前例がある）。ミスはユーザーのコードでも自分の説明でも率直に指摘・訂正する。
 5. 判断の時刻は**すべて `AudioSettings.dspTime`** で統一する。人間向けの窓は ms、リズム定義は拍／ティックで持つ。
 6. 調整値（パリィ窓など）は「後でまとめて調整する」とユーザーが述べている。今は勝手に決め込まず、案として提示する。
 7. 返答は日本語。
-8. 条件の変更や進捗状況の変更に応じて、この `AcRythm/AntigravityWorkSpace/handoff_AcRhythm.md` を随時編集・更新する。**特にタスクが完了した際は、実装した具体的な内容と完了した旨（完了日含む）を必ず本ドキュメント（セクション 8）に記述する。**
+8. 条件の変更や進捗状況の変更に応じて、この `AcRythm/AntigravityWorkSpace/handoff_AcRhythm.md` を随時編集・更新する（**本ドキュメントの編集・更新にユーザー許可を取る必要はない**。引き継ぎ資料として必要な情報が過不足なく入るように保つこと）。**特にタスクが完了した際は、実装した具体的な内容と完了した旨（完了日含む）を必ず本ドキュメント（セクション 8）に記述する。**
 
 ## 3. 技術前提
 
-- **Unity 6000.7.0f1（Unity 6.7 LTS）**（2026-12-11 に 6000.5.2f1 からアップデート確認済み。`com.unity.inputsystem` 6.7.0 / `com.unity.ugui` 2.7.0）。**新 Input System をデバイスから直接読む**（`Keyboard.current`, `Mouse.current`, `Gamepad.current`）。`using UnityEngine.InputSystem;`
+- **Unity 6000.7.0f1（Unity 6.7 LTS）**（2026-12-11 に 6000.5.2f1 からアップデート確認済み。`com.unity.inputsystem` 6.7.0 / `com.unity.ugui` 2.7.0 / `com.unity.render-pipelines.universal` 17.7.0 / `com.unity.visualeffectgraph` 17.7.0）。**URP（Universal Render Pipeline）** で動作（2026-12-15 移行完了、`Assets/Settings/AcRhythm_URP.asset`）。**新 Input System をデバイスから直接読む**（`Keyboard.current`, `Mouse.current`, `Gamepad.current`）。`using UnityEngine.InputSystem;`
   - 注意: Unity 6.5 以降では `Object.GetInstanceID()` が廃止（CS0619 エラー）のため使用しないこと（参照キーが必要な場合はオブジェクト参照そのもの等を使う）。戦闘中のプロトタイプ HUD（`beatHud` / `statusHud`）は IMGUI で描画し、メニュー画面（`protoTitle.unity` / `pauseMenu`）からは公式パッケージ **`Unity UI (com.unity.ugui)`**（`Canvas` / `Panel` / `Button` / `EventSystem`）を導入・活用する。
 - `CharacterController`、`ScriptableObject`、`[DefaultExecutionOrder]` を使用。
 - Inspector は interface フィールドをシリアライズできないため、共通窓口は **abstract な基底クラス**（`enemyBase`）にしている。
@@ -58,13 +58,11 @@ Unity 6.7 LTS（`6000.7`）は **Unity 6 世代の最終メジャーリリース
   - `AudioSource.PlayScheduled(double dspTime)`（`beatClock` の中核）、`Input System 6.7.0`、`uGUI 2.7.0`、`UnityWebRequestMultimedia.GetAudioClip` はすべて Unity 6.7 LTS の現行推奨ルートに合致。
   - **カスタム曲ストリーミングと BPM 解析の注意点（C3/C4 直結）**: `DownloadHandlerAudioClip` で `streamAudio = true` にしたストリーミング `AudioClip` は `AudioClip.GetData` で全サンプル配列を一括取得できないため、**「タイトルメニューでのインポート時は波形を読み取って `bpmAnalyzer` で解析し JSON キャッシュ保存 → ゲーム本編再生時は `streamAudio = true` で省メモリストリーミング再生」**という本作の分離設計が最適解となる。
 - **`MethodReload`（プレイ中のメソッド単位ホットリロード）＆ Steam 向け Build Profile 最適化**: 今後の当たり判定調整や B フェーズの判定窓チューニングの反復効率が向上。
-- **URP のリアルタイム間接光 `Surface Cache GI (SCGI)`・統合 Upscaler（DLSS/FSR/MetalFX）・Shader Graph Stencil 拡張**: ライトマップベイク不要で動的な間接バウンス光が得られる `SCGI` は、本作のビジュアル方針『黄昏のからくり廃墟』『輪郭線なしスタイライズド 3D PBR ＋ 黒曜石・星雲の発光コア』と非常に相性が良い（※活用には後述の URP 移行が必要）。
+- **URP のリアルタイム間接光 `Surface Cache GI (SCGI)`・統合 Upscaler（DLSS/FSR/MetalFX）・Shader Graph Stencil 拡張**: ライトマップベイク不要で動的な間接バウンス光が得られる `SCGI` は、本作のビジュアル方針『黄昏のからくり廃墟』『輪郭線なしスタイライズド 3D PBR ＋ 黒曜石・星雲の発光コア』と非常に相性が良い（2026-12-15 に URP 移行済みのためいつでも活用可能）。
 
 #### (2) 本作への悪影響リスク・開発時の注意事項
-- **【最重要】現在 `Built-in Render Pipeline (BiRP)` で動作している点**:
-  - `GraphicsSettings.asset` 確認時点で `m_CustomRenderPipeline: {fileID: 0}`（Built-in RP）。
-  - Built-in RP は **Unity 6.5 から正式に非推奨（Deprecated）** となった。**Unity 6.7 LTS のサポート期間中（〜2028 年末）は動作・バグ修正が保証される**ため直ちに壊れることはないが、新描画機能は入らず Unity 7 世代以降で廃止予定。
-  - 現在は仮プリミティブマテリアルのみの段階なので、**本格 3D モデル・シェーダー制作に入る前（または仮武器モデル導入の前後）に URP へ移行しておくのが最も手戻りが少ない**。
+- **【解決済・2026-12-15 URP 17.7.0 移行完了】`Built-in Render Pipeline (BiRP)` の非推奨対応**:
+  - Built-in RP は Unity 6.5 から非推奨となったため、2026-12-15 に `com.unity.render-pipelines.universal` 17.7.0（`Assets/Settings/AcRhythm_URP.asset`）へ移行完了済み。今後作成するマテリアル・仮武器・シェーダーはすべて URP（`Universal Render Pipeline/Lit` 等）で統一すること。
 - **旧 Obsolete API の「警告 → コンパイルエラー（CS0619）」昇格**:
   - Unity 6.6 まで警告だった旧 API の多くが 6.7 でコンパイルエラーに昇格している。
   - **`Object.GetInstanceID()` は完全エラー（CS0619）**: Unity 6.5+ / 6.7 LTS では 64-bit 構造体の **`Object.GetEntityId()`（`EntityId` 型）** に置き換わった。`EntityId` を `int` にキャストしたり `.GetHashCode()` で代用すると衝突バグを起こすため厳禁（Dictionary キーにはオブジェクト参照そのものか `EntityId` を使うこと）。
@@ -194,45 +192,58 @@ Unity 6.7 LTS（`6000.7`）は **Unity 6 世代の最終メジャーリリース
 
 ## 6. 実装の現状（ユーザーの Unity 側のスクリプト）
 
-> 以下は 2026-12-11 時点に Unity プロジェクト（`Assets/Scripts/`）で実在・動作を確認した状態。毎回必ず最新ファイルを読み直して確認すること。
+> 以下は 2026-12-15 時点に `kuri's_Workspace` ブランチの Unity プロジェクト（`Assets/Scripts/`）で実在・動作を確認した状態。毎回必ず最新ファイルを読み直して確認すること。
 
 | ファイル | 内容 |
 |---|---|
-| `beatClock.cs` | dspTime ベースの拍時計。`secPerBeat`, `currentBeat`, `songTime`, `isPlaying`, `Bpm`, `FirstBeatOffset`, `BeatToDspTime(beat)`, `OnBeat` / `OnSongChanged` イベント、`Play()`, `PlaySong(clip, bpm, offset, loop)`, `Stop()`, `[ContextMenu] AnalyzeCurrentClip()` |
+| `beatClock.cs` | dspTime ベースの拍時計。`secPerBeat`, `currentBeat`, `songTime`, `isPlaying`, `Bpm`, `FirstBeatOffset`, `volume`, `BeatToDspTime(beat)`, `OnBeat` / `OnSongChanged` イベント、`Play()`, `PlaySong(clip, bpm, offset, loop, newVolume)`, `Stop()`, `[ContextMenu] AnalyzeCurrentClip()` |
 | `beatPulse.cs` / `beatBob.cs` | 拍に合わせて膨らむ／上下に揺れる見た目（確認用） |
 | `playerMove.cs` | 移動。`speedMul` プロパティ、`moveBlocked`（ポーズ中停止）、`lockOn` 連携（ロックオン中は敵へ正対してストレイフ移動） |
 | `followCamera.cs` | マウス＋右スティックで視点操作。`lockOn` 連携（ロックオン中の自動追従・俯角補正 `lockPitchOffset`、空振り時のプレイヤー背後へのカメラリセット） |
 | `beatTime.cs` | `ticksPerBeat = 480`、`ToTicks()`、`ToBeats()`、`IsValid` |
 | `attackPattern.cs` | `windupCue { beatTime time }`、`attackCue { beatTime impact; float damage = 10 }`、`attackPattern { beatTime length; List<windupCue> windups; List<attackCue> attacks; OnValidate で警告 }` |
-| `enemyAttacker.cs` | `[DefaultExecutionOrder(10)]`。パターンを dspTime で実行。`OnEnemyWindup` イベント、パリィ時 `InterruptPattern`、`NextGrid`、着弾＋`parryLateTolerance` 後に `player.ReceiveAttack` を呼ぶ |
+| `enemyAttacker.cs` | `[DefaultExecutionOrder(10)]`。パターンを dspTime で実行。`OnEnemyWindup` イベント、パリィ時 `InterruptPattern`、`NextGrid`、着弾＋`parryLateTolerance` 後に `player.ReceiveAttack` を呼ぶ、`clock.OnSongChanged` による `HandleSongChanged` 拍グリッド再同期 |
 | `enemyBase.cs` | abstract。static `all` リスト、HP、`staggerBeats`、`isStaggered`/`isDown`/`staggerEndDsp`、`topWorldY` / `centerWorldPos`、`StartStagger`、`TakeDamage`、`TakeRiposte`、`CheckDown` |
 | `dummyCombat.cs` | `class dummyCombat : enemyBase`。Renderer の色で状態表示 |
 | `playerCombat.cs` | 確定 5 武器（`Tap` / `Hold` / `SubCharge`、押しカウンター・離し居合カウンター、パリィ・ガード・致命攻撃）を dspTime 基準で統合処理。`OnJudge` イベント通知、`lockOn` 優先ターゲット選択、`ApplyAttackHit` 分離済み |
 | `playerInput.cs` | **W1 完了**。`inputButton`（`Tick` / `SyncHeld`）+ `[DefaultExecutionOrder(-10)]` の `playerInput`（`attack`, `sub`, `guard`, `parry`, `lockOn`、ポーズメニュー開閉時の `SetInputBlocked` 対応） |
 | `weaponData.cs` | **W2 完了**。`weaponInputType` / `counterTrigger` / `weaponData : ScriptableObject`（`GetEffectiveBeats`、`timingWindowMul`、カウンター窓、SubCharge 設定）。`Assets/Weapons/` に 5 種（直剣・短剣・盾剣・刀・大剣）作成済み |
 | `weaponRangeView.cs` | **W2.5 完了**。プレイ中に現在武器の `currentAttackRange` を足元リング（`LineRenderer`）で可視化（射程内に敵がいると緑色に変化） |
-| `beatHud.cs` | **A4 完了**。画面下部中央に左右から中央へ収束する拍バー＋4 拍アクセント＋武器刻みサブバー＋判定ポップ（`JUST` / `PARRY!!` / `COUNTER!!` 等）を描画 |
+| `beatHud.cs` | **A4 完了**。画面下部中央に左右から中央へ収束する拍バー＋4 拍アクセント＋武器刻みサブバー（`GetEffectiveBeats` 連動）＋判定ポップ（`JUST` / `PARRY!!` / `COUNTER!!` 等）を描画 |
 | `statusHud.cs` | **A4・D1 完了**。画面左上のプレイヤー HP バー（黄色遅延ダメージゲージ付き）・武器／サブチャージ段階表示、敵頭上追従 HP バー＋崩れ残り時間ゲージ、ロックオン対象への十字レティクルマーカーを描画 |
 | `combatSfx.cs` | **A4 完了**。2D（UI 系）と 3D（空間定位ステレオプール）両対応の効果音システム。`Clip` 未設定時は手続き生成の仮音を自動合成 |
-| `bpmAnalyzer.cs` | **C4 解析コア完了**。内蔵曲オフライン解析とカスタム曲インポート時解析で共用する純 C# の BPM・拍頭オフセット（`firstBeatOffset`）解析クラス（2 帯域オンセット＋自己相関＋位相折り畳み、`Analyze` / `AnalyzeAsync`） |
-| `menu/titleMenu.cs` | **C0 完了**。`protoTitle.unity` 用。`Unity UI (uGUI)` ベースのタイトルメニュー制御（`Main` / `MusicImport` / `Options` パネル切替、マウス・矢印キー・`W/S`・パッド対応、本編遷移・終了） |
+| `bpmAnalyzer.cs` | **C4-1 完了**。内蔵曲オフライン解析とカスタム曲インポート時解析で共用する純 C# の BPM・拍頭オフセット（`firstBeatOffset`）解析クラス（2 帯域オンセット＋自己相関＋位相折り畳み、`Analyze` / `AnalyzeAsync`） |
+| `songData.cs` | **C1・C5 完了**。`ScriptableObject`（`Rhythm/Song Data`）。曲タイトル・`AudioClip`・`bpm`・`firstBeatOffset`・`volume`・`loop`、`[ContextMenu]` で `AnalyzeClip` / `DoubleBpm` / `HalfBpm` を提供。`Assets/songs/` に 3 曲作成済み |
+| `songManager.cs` | **C1・C3 完了**。楽曲リスト管理、フェードアウト付き遷移（`TransitionTo` / `TransitionToNext`、`M` キーテスト切替）、起動時のカスタム曲ストリーミング読み込み＆内蔵曲フォールバック（`PlaySelectedCustomSong` / `TransitionToCustom`）、`OnDestroy` での動的 `AudioClip` 解放 |
+| `customSongSession.cs` | **C3・C4-2 完了**。`customSongEntry` と `static class customSongsSession`（**注意: ファイル名は単数、クラス名は `s` あり**）。シーン間の選択曲保持、`Application.persistentDataPath/CustomSongs` 管理（`customSongFolder`・`OpenCustomSongFolder`）・`.wav`/`.ogg` スキャン＆コピー、`UnityWebRequestMultimedia.GetAudioClip`（`streamAudio` 切替対応）による読み込み、`SaveToCache` による JSON キャッシュ＆選択中曲の自動同期 |
+| `customSongCache.cs` | **C4-2 完了**。`CustomSongs/bpm_cache.json` への解析・手動調整結果（`fileName`, `fileSize`, `lastWriteUtcTicks`, `bpm`, `firstBeatOffset`, `confidence`）の JSON 永続化キャッシュ |
+| `customSongPreviewer.cs` | **C4-2 完了**。`AudioSettings.dspTime` 同期＋2 ボイス交互スケジューリングによるクリック音付きストリーミング試聴コンポーネント（48kHz 手続き生成クリック音、試聴中のリアルタイム `UpdateTempo` 反映、停止・破棄時の動的 `AudioClip` 解放） |
+| `menu/titleMenu.cs` | **C0 完了**。`protoTitle.unity` の `ManuManager` 用。`Unity UI (uGUI)` ベースのタイトルメニュー制御（`Main` / `MusicImport` / `Options` パネル切替、マウス・矢印キー・`W/S`・パッド対応、本編遷移・終了） |
+| `menu/musicInportMenu.cs` | **C3・C4-2 完了**（**注意: ファイル名・クラス名は `musicInportMenu`**）。`protoTitle.unity` の `importPanel` 用 UI 制御（ファイル追加・フォルダ開く・再スキャン・前後曲移動・本編セット／デフォルト戻し、`bpmAnalyzer.AnalyzeAsync` による非同期自動解析、BPM ×2/÷2/±1・拍頭 ±10ms 手動微調整、メトロノーム付き試聴制御） |
 | `pauseMenu.cs` | **C0 完了**。`prototype.unity` 用。`Esc` / `Start` で開閉し、`Resume` または `protoTitle` シーンへ戻るシステムメニュー（`dspTime` 同期を崩さないリアルタイムメニュー方式） |
 | `targetLock.cs` | **D1 完了**。`T`／ミドルクリック／右スティック押し込みで対象ロック ON/OFF、右スティック左右（`←/→`・ホイール）で方向別対象切替、撃破時自動切替・距離解除・空振り時カメラリセット |
 
-### 6.1 直近の状態（2026-12-11 時点）
-- **Unity 6.7 LTS（`6000.7.0f1`）へアップデート完了（2026-12-11）**: `com.unity.inputsystem` 6.7.0 / `com.unity.ugui` 2.7.0 環境で動作確認済み。
-- **ターゲットロック機能（D1）動作確認完了（2026-12-11）**: `targetLock.cs` とカメラ・平行移動・攻撃対象優先・ロックマーカー HUD の連携まで完了。
+### 6.1 直近の状態（2026-12-15 時点）
+- **C1 / C5（楽曲管理＆エディタ一括解析）完了（2026-12-11）**: `songData`・`songManager`・`beatClock.OnSongChanged`・`enemyAttacker.HandleSongChanged` 実装済み、`Assets/songs/` に 3 曲作成・動作確認済み。
+- **C3（カスタム曲インポート＆ストリーミング再生）完了（2026-12-13）**: `protoTitle.unity` の `importPanel` から `.wav` / `.ogg` を追加・選択し、`prototype.unity` で `DownloadHandlerAudioClip.streamAudio = true` によるストリーミング再生を確認済み。
+- **C4-2（カスタム曲自動 BPM 解析・JSON キャッシュ・手動微調整＆試聴 UI）完了（2026-12-14〜15）**: `customSongCache`・`customSongPreviewer`・`musicInportMenu` 拡張を実装し、ビルドを見据えた `UnityEditor` 系 `using` 削除・`LastWriteTimeUtc` 修正・`UpdateUI()` 修正まで完了済み。
+- **C2（高 BPM 時の刻み倍化・HUD 連動の実機確認）完了（2026-12-15）**: M4（曲・BPM フェーズ）の全タスクが完了。
+- **T-URP（URP 17.7.0 移行）完了（2026-12-15）**: `com.unity.render-pipelines.universal` 17.7.0（および `com.unity.visualeffectgraph` 17.7.0）を導入し、`Assets/Settings/AcRhythm_URP.asset` 設定・`ground_proto.mat` および `prototype.unity` のマテリアル変換を完了（コミット `0a0d03c`）。次は **M5（`P-Hit1`：仮武器モデル＆プレイヤー武器コライダー当たり判定）** に進む。
 
 ## 7. 既知の問題・軽微な修正メモ
 
-- 修正済みを確認したもの（2026-12-11 確認）: `statusHud.cs` の `using UnityEditor.UI;` 削除、`targetLock.cs` の右スティック中立リセット `stickResetThreshold` 追記。
-- `statusHud.cs`（見た目のみの軽微なタイポ 2 点）:
-  1. 290 行目が `cy - gap`（上向き）→ `cy + gap` に直すとロックマーカーの下目盛りが正しく下に出る。
-  2. 291 行目が `cx + gap - len` → `cx - gap - len` に直すと左目盛りが正しく左に出る（また 2 行目の未使用 `using System.Data.SqlTypes;` は削除可）。
+- **命名の揺れ（引き継ぎ時の注意点・既存名に合わせて参照すること）**:
+  - プロジェクト名・フォルダ名: `AcRythm`（現状維持）
+  - `customSongSession.cs` 内のクラス名は **`customSongsSession`**（`s` あり）、フォルダプロパティは `customSongFolder`（`s` なし）、開くメソッドは `OpenCustomSongFolder()`（`s` なし）
+  - インポートメニューのファイル名・クラス名は **`musicInportMenu`**（`n`）
+  - `protoTitle.unity` のメニュー管理オブジェクト名は **`ManuManager`**
+- **修正済みを確認したもの**:
+  - `statusHud.cs` の `using UnityEditor.UI;`・`using System.Data.SqlTypes;` 削除およびロックマーカー下／左目盛りタイポ修正（2026-12-11 確認）
+  - `targetLock.cs` の右スティック中立リセット `stickResetThreshold` 追記（2026-12-11 確認）
+  - `customSongCache.cs`・`customSongPreviewer.cs`・`musicInportMenu.cs` の不要な Editor 系 `using` 削除、`#else` クラス名修正、`LastWriteTimeUtc` 修正、`songManager.cs` の未使用 `using Unity.Localization;` 削除（2026-12-15 確認）
+  - `musicInportMenu.cs` の `UpdateUI()`（`else` → `if (detailText != null)`）および誤字（「カスタム局」→「カスタム曲」）修正（2026-12-15 確認・コミット `0a0d03c`）
 - `combatSfx.cs`: 2 行目に未使用の `using System.ComponentModel.Design.Serialization;` あり（動作・ビルド影響なし）。
-- レンダリングパイプライン: 現在 Built-in RP のため、本格 3D アセット導入前に URP への変換を検討（セクション 3.2 参照）。
-- 過去の綴りミス: フォルダ名・プロジェクト名に "AcRythm" が残っている（現状維持）。
-- 同じ拍に複数の敵が同時着弾したときのパリィ優先対象は、敵の空間当たり判定実装時にあわせて整理予定。
+- 同じ拍に複数の敵が同時着弾したときのパリィ優先対象は、敵の空間当たり判定（`P-Hit2`）実装時にあわせて整理予定。
 
 ## 8. マイルストーンとロードマップ
 
@@ -243,9 +254,9 @@ Unity 6.7 LTS（`6000.7`）は **Unity 6 世代の最終メジャーリリース
 | **M1: コア戦闘プロトタイプ（A1〜A4）** | dspTime 同期の拍時計、敵の構え／攻撃パターン実行、攻撃・ガード・パリィ・崩れ・致命攻撃、拍レーン＆HP バー HUD、2D/3D 仮 SE | **完了** |
 | **M2: 確定 5 武器システム（W1〜W7）** | 入力基盤、`weaponData` 設計、射程リング可視化、直剣・短剣・盾剣（押しカウンター）・太刀（離し居合カウンター）・大剣（サブチャージ＋強靭） | **完了** |
 | **M3: 基本シーン導線＆ロックオン（C0・D1・T-U67）** | `protoTitle` ⇄ `prototype` の Unity UI 双方向メニュー遷移、ターゲットロック＆左右対象切替、Unity 6.7 LTS アップデート＆影響調査 | **完了** |
-| **M4: 楽曲・BPM 解析・カスタム曲機能（C1〜C5）** | BPM／拍頭オフセット自動解析コア（完了）、`songData`＆本編楽曲遷移（実装中）、カスタム曲 `wav`/`ogg` インポート＆解析キャッシュ＆手動補正 UI | **進行中（C1・C5 実装中）** |
-| **M4.5: URP 移行（T-URP）** | **【BPM 解析・楽曲機能が落ち着いた直後に実施】** 非推奨となった Built-in RP から **URP（Universal Render Pipeline）** へプロジェクトを移行 | **未着手（M4 完了直後）** |
-| **M5: 仮武器モデル＆プレイヤー・敵の空間当たり判定（P-Hitbox）** | **【URP 移行に続けて実施】** 仮の武器モデル制作、プレイヤー武器コライダーによる攻撃当たり判定、敵の攻撃モーション＆攻撃コライダー当たり判定への移行 | **未着手（URP 移行後）** |
+| **M4: 楽曲・BPM 解析・カスタム曲機能（C1〜C5）** | BPM／拍頭オフセット自動解析コア、`songData`＆本編楽曲遷移、カスタム曲 `wav`/`ogg` インポート＆ストリーミング再生、自動解析・JSON キャッシュ・手動微調整＆試聴 UI、高 BPM 時の刻み倍化・HUD 連動確認 | **完了** |
+| **M4.5: URP 移行（T-URP）** | 非推奨となった Built-in RP から **URP 17.7.0（Universal Render Pipeline）** へ移行、`AcRhythm_URP` 設定、既存マテリアル／シーンの変換 | **完了** |
+| **M5: 仮武器モデル＆プレイヤー・敵の空間当たり判定（P-Hitbox）** | **【次フェーズ】** 仮の武器モデル制作、プレイヤー武器コライダーによる攻撃当たり判定、敵の攻撃モーション＆攻撃コライダー当たり判定への移行 | **次（未着手）** |
 | **M6: 手触り・バランス調整＆追加武器（B・W8）** | 遅延オフセット設定、パリィ／カウンター窓・ダメージ倍率・崩れ時間の実機調整、追加武器案（曲剣・槌・大槌等） | **未着手** |
 | **M7: ゲーム本編への拡張（D2〜D5）** | 回避等の追加アクション、本番 3D モデル・アニメーション統合、雑魚 3 種・中ボス・星雲モチーフ大ボス 4 体、拠点／武器生産強化・ステージ進行 | **未着手** |
 
@@ -271,27 +282,26 @@ Unity 6.7 LTS（`6000.7`）は **Unity 6 世代の最終メジャーリリース
 | **C0: タイトルメニュー＆本編ポーズメニュー導線** | `Unity UI (uGUI)` を用いた `protoTitle.unity`（`titleMenu.cs`: Main / MusicImport / Options 切替）と `prototype.unity` のリアルタイムメニュー（`pauseMenu.cs`: Resume / Title 遷移、矢印・`W/S`・パッド対応、メニュー中の戦闘・移動・カメラ入力ロック）を実装 | **完了**（2026-12-08） |
 | **D1: ターゲットロック機能** | `targetLock.cs`（`T`／ミドルクリック／右スティック押し込みで ON/OFF、右スティック左右・`←/→`・ホイールでの方向別ターゲット切替、撃破時自動切替、距離解除、空振り時カメラリセット）と `followCamera`・`playerMove`（正対ストレイフ）・`playerCombat`（対象優先）・`statusHud`（十字ロックマーカー）の連携を実装 | **完了**（2026-12-11） |
 | **T-U67: Unity 6.7 LTS 最新仕様・影響・非推奨事項の調査** | Unity `6000.7.0f1`（6.7 LTS）の新機能、本作への好影響（LTS 長期保守、ストリーミング再生＋事前解析分離の適合、`MethodReload`、URP の `SCGI` 等）・注意点（現プロジェクトが非推奨の Built-in RP である点、Obsolete API のエラー昇格）・サポート終了 API 一覧（`GetInstanceID` → `GetEntityId`、Enlighten GI 最終版、旧 Audio/TMP API 等）を調査し、セクション 3.2 に技術リファレンスとして記録 | **完了**（2026-12-11） |
+| **C1 / C5: 内蔵曲 `songData`＆本編楽曲遷移管理** | `songData.cs`（曲情報・BPM・`firstBeatOffset`・`[ContextMenu]` によるエディタ解析／2倍／半分補正、`Assets/songs/` に 3 曲作成）と `songManager.cs`（フェードアウト遷移、`M` キーデバッグ切替、`TransitionToCustom`）、`beatClock.OnSongChanged` と `enemyAttacker.HandleSongChanged` による曲切替時の拍グリッド再同期を実装 | **完了**（2026-12-11） |
+| **C3: カスタム曲インポート＆ストリーミング再生** | `customSongSession.cs`（`customSongsSession`・`customSongEntry`、`CustomSongs` フォルダ管理、`.wav`/`.ogg` スキャン＆コピー、`UnityWebRequestMultimedia.GetAudioClip`＋`DownloadHandlerAudioClip.streamAudio` 読み込み）、`menu/musicInportMenu.cs`（`protoTitle.unity` `importPanel` UI）、`songManager.cs` の起動時カスタム曲ストリーミング読み込み＆フォールバック再生・破棄時 `AudioClip` 解放を実装 | **完了**（2026-12-13） |
+| **C4-2: カスタム曲自動 BPM 解析・JSON キャッシュ・手動微調整＆試聴 UI** | `customSongCache.cs`（`CustomSongs/bpm_cache.json` によるファイルサイズ＋`LastWriteTimeUtc` 照合キャッシュ）、`customSongPreviewer.cs`（`dspTime` 同期＋2 ボイス交互スケジューリングのメトロノーム付きストリーミング試聴・リアルタイムテンポ反映）、`menu/musicInportMenu.cs` 拡張（`bpmAnalyzer.AnalyzeAsync` 非同期自動解析、BPM ×2/÷2/±1・拍頭 ±10ms 微調整、`detailText` 表示）およびビルド向けクリーンアップを実装 | **完了**（2026-12-15） |
+| **C2: 高 BPM 時の刻み倍化・HUD 連動確認** | 高 BPM（`minIntervalMs = 150ms` 下回り時）に `weaponData.GetEffectiveBeats` による刻み自動倍化（8 分→4 分）と `beatHud.GetSubdivision` による裏拍サブバー表示切替・攻撃タイミング判定が連動して動作することを実機確認し、M4 全タスクを完了 | **完了**（2026-12-15） |
+| **T-URP: URP（Universal Render Pipeline）移行** | `com.unity.render-pipelines.universal` 17.7.0（および `com.unity.visualeffectgraph` 17.7.0）導入、`Assets/Settings/AcRhythm_URP.asset`・`AcRhythm_URP_Renderer.asset` 作成、Graphics/Quality 設定切替、`Render Pipeline Converter` による `ground_proto.mat` と `prototype.unity` 既存マテリアルの URP 変換を完了 | **完了**（2026-12-15） |
 
 ### 8.3 今後のロードマップ（未完了タスク一覧・実行順）
 
 | 順序 | 区分 | タスク ID | 内容 | 状態 |
 |---|---|---|---|---|
-| **1** | **曲・BPM（C）** | **C1 / C5** | `songData`（曲情報・BPM・`firstBeatOffset`・エディタ一括解析 `[ContextMenu]` 焼き込み `C5`）と、`songManager` によるゲーム側での楽曲遷移管理（フェードアウト切替＋`enemyAttacker` の新曲拍グリッド再同期） | **実装中** |
-| **2** | | **C3** | タイトル画面 `musicImportPanel` でのカスタム曲インポート機能（`wav` / `ogg` 読み込み、本編への選択曲引き継ぎ、`DownloadHandlerAudioClip.streamAudio` によるストリーミング再生対応） | 未着手（次） |
-| **3** | | **C4-2** | インポートしたカスタム曲の BPM・拍頭オフセット解析実行、解析結果のキャッシュ保存（JSON 等）、BPM（倍／半分補正含む）・`firstBeatOffset` の手動微調整＆試聴プレビュー UI | 未着手（次） |
-| **4** | | **C2** | 高 BPM 時の刻み倍化・HUD 連動の実機確認（`beatHud.GetSubdivision` での `GetEffectiveBeats` 連動は組込済み） | 未着手 |
-| **5** | **URP 移行** | **T-URP** | **Built-in Render Pipeline から URP（Universal Render Pipeline）への移行**（BPM 解析・楽曲機能が落ち着いたタイミングで実施し、直後の仮武器モデル作成から URP マテリアルで統一する） | 未着手（C 完了後） |
-| **6** | **仮武器＆当たり判定** | **P-Hit1** | **仮の武器モデル制作とプレイヤー武器の当たり判定実装**: 武器種ごとのスケール基準（グリップ原点・全長 `0.4〜2.0m`）に沿った仮武器モデル＆簡易スイング表現を作成し、距離判定（`ApplyAttackHit`）から**武器コライダーによる空間ヒット判定**（1 振り中の多重ヒット防止付き）へ移行 | 未着手（T-URP 後） |
-| **7** | | **P-Hit2** | **敵の攻撃モーション（仮武器）と空間当たり判定の実装**: 現在の「着弾時刻に距離無関係で `ReceiveAttack` を呼ぶ仮仕様」から、**敵の仮攻撃モデル動作＋攻撃コライダーによる空間当たり判定**へ移行（範囲外への回避が機能するようにし、パリィ遅押し猶予 `parryLateTolerance` とも両立させる） | 未着手（P-Hit1 に続けて実施） |
-| **8** | **武器追加・調整（W8 / B）** | **W8** | 追加武器案（曲剣：3 連符 3 連タップ、槌：2 拍ホールド＋崩し、大槌：4 拍ホールド、双剣の採否）の仕様確定と実装 | 未着手 |
-| **9** | | **B1 / B2** | 音声／入力オフセット補正（`optionsPanel` 連携）およびパリィ窓・カウンター窓・各武器倍率・崩れ拍数の実機チューニング | 未着手 |
-| **10** | **本編拡張（D）** | **D2** | プレイヤーの回避（ローリング／ステップ）やスタミナ等のアクション拡張の要否検討・実装 | 未着手 |
-| **11** | | **D3** | 本番 3D キャラクター／武器モデル・アニメーション統合 | 未着手 |
-| **12** | | **D4 / D5** | 敵 AI（移動・間合い取り）と雑魚 3 種・中ボス 1 種・星雲モチーフ大ボス 4 体、拠点（武器生産・強化）・エンディング分岐基盤 | 未着手 |
+| **1** | **仮武器＆当たり判定** | **P-Hit1** | **仮の武器モデル制作とプレイヤー武器の当たり判定実装**: 武器種ごとのスケール基準（グリップ原点・全長 `0.4〜2.0m`）に沿った仮武器モデル＆簡易スイング表現を作成し、距離判定（`ApplyAttackHit`）から**武器コライダーによる空間ヒット判定**（1 振り中の多重ヒット防止付き）へ移行 | **次** |
+| **2** | | **P-Hit2** | **敵の攻撃モーション（仮武器）と空間当たり判定の実装**: 現在の「着弾時刻に距離無関係で `ReceiveAttack` を呼ぶ仮仕様」から、**敵の仮攻撃モデル動作＋攻撃コライダーによる空間当たり判定**へ移行（範囲外への回避が機能するようにし、パリィ遅押し猶予 `parryLateTolerance` とも両立させる） | 未着手（P-Hit1 に続けて実施） |
+| **3** | **武器追加・調整（W8 / B）** | **W8** | 追加武器案（曲剣：3 連符 3 連タップ、槌：2 拍ホールド＋崩し、大槌：4 拍ホールド、双剣の採否）の仕様確定と実装 | 未着手 |
+| **4** | | **B1 / B2** | 音声／入力オフセット補正（`optionsPanel` 連携）およびパリィ窓・カウンター窓・各武器倍率・崩れ拍数の実機チューニング | 未着手 |
+| **5** | **本編拡張（D）** | **D2** | プレイヤーの回避（ローリング／ステップ）やスタミナ等のアクション拡張の要否検討・実装 | 未着手 |
+| **6** | | **D3** | 本番 3D キャラクター／武器モデル・アニメーション統合 | 未着手 |
+| **7** | | **D4 / D5** | 敵 AI（移動・間合い取り）と雑魚 3 種・中ボス 1 種・星雲モチーフ大ボス 4 体、拠点（武器生産・強化）・エンディング分岐基盤 | 未着手 |
 
 ## 9. 未決事項（ユーザーと詰める）
 
-- 次に着手する優先フェーズ（C フェーズの楽曲管理・カスタム曲インポートへ進むか、アクション／敵 AI／調整など別タスクへ進むか）
 - プレイヤーの回避アクション（ローリング／ステップ等）やスタミナゲージを入れるか
 - 槌・大槌・曲剣の数値、パリィ可否、通常攻撃力、硬直、崩し／ガード破りの扱い、双剣の採否
 - ホールド系の押し・離しの重み（初期 0.5 / 0.5。武器ごとに変えるか）
@@ -304,12 +314,14 @@ Unity 6.7 LTS（`6000.7`）は **Unity 6 世代の最終メジャーリリース
 - `Assets/Scenes/protoTitle.unity` — タイトルメニューシーン（`Main` / `MusicImport` / `Options`）。
 - `Assets/Scenes/prototype.unity` — 戦闘プロトタイプ本編シーン。
 - `Assets/Weapons/` — 確定 5 武器の `weaponData` アセット群。
+- `Assets/songs/` — 内蔵テスト曲の `songData` アセット群（3 曲）。
+- `Assets/Settings/AcRhythm_URP.asset` — URP レンダリングパイプライン設定アセット。
 
 ## 11. 引き継ぎ時の最初の一手
 
-1. ユーザーが発言したら、**必ず最初に `AcRythm` フォルダ内の最新スクリプト・シーンファイルを読み取り専用で確認する**。
-2. セクション 7 に記載の軽微な修正メモ（`statusHud.cs` の `using UnityEditor.UI;` 等）が未修正であれば適宜案内しつつ、ユーザーが指定した次タスクに着手する。
-3. タスクが完了するたびに、**実装した内容と完了した旨（日付入り）をセクション 8.2 に追記し、8.1 / 8.3 を更新する**。
+1. ユーザーが発言したら、**必ず最初に `kuri's_Workspace` ブランチの `AcRythm` フォルダ内の最新スクリプト・シーンファイルを読み取り専用で確認する**。
+2. セクション 7 に記載の軽微な修正メモ・命名の揺れを確認しつつ、ユーザーが指定した次タスク（現在は M5: `P-Hit1`）に着手する。
+3. タスクが完了するたびに、**許可を待たず自動で、実装した内容と完了した旨（日付入り）をセクション 8.2 に追記し、セクション 6・7・8.1・8.3 を過不足なく更新する**。
 
 ---
 

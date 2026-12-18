@@ -1,5 +1,6 @@
 using UnityEngine;
 using System;
+using TMPro;
 
 public enum playerAction { Free, Holding, SubCharging, Attack, Guard, Parry, Recovery, Riposte, Down }
 public enum defenceResult { Hit, Guarded, Parried, Countered }
@@ -29,6 +30,7 @@ public class playerCombat : MonoBehaviour
     [SerializeField] private playerMove playerMoveScript;
     [SerializeField] private Renderer bodyRenderer; //check status with colour
     [SerializeField] private targetLock lockOn;
+    [SerializeField] private playerWeapon weaponRig;
 
     [Header("武器")]
     [SerializeField] private weaponData currentWeapon;
@@ -113,6 +115,7 @@ public class playerCombat : MonoBehaviour
 
     void Start()
     {
+        if (weaponRig == null) weaponRig = GetComponent<playerWeapon>();
         hp = maxHp;
         ApplyView();
     }
@@ -203,7 +206,7 @@ public class playerCombat : MonoBehaviour
         pendingReleaseCounter = false;
         Debug.Log(pendingReleaseLogInfo);
         NotifyJudge(CueFromRating(pendingReleaseRating), pendingReleaseRating, pendingReleaseDetail);
-        ApplyAttackHit(pendingReleaseBaseDmg);
+        ResolveWeaponAttack(pendingReleaseBaseDmg);
     }
 
     private void StartAttackOrRiposte(double now)
@@ -245,7 +248,7 @@ public class playerCombat : MonoBehaviour
         Debug.Log($"TapAttack [{name}] {rating}({offsetMs:+0;-0}ms) x{mul:0.00} = {damage:0.0}");
         NotifyJudge(CueFromRating(rating), rating, $"{offsetMs:+0;-0}ms");
 
-        ApplyAttackHit(damage);
+        BeginWeaponAttack(now, durationBeats, damage);
     }
 
     private void SetAttackState(double now, double durationBeats, bool isCounter = false)
@@ -261,6 +264,7 @@ public class playerCombat : MonoBehaviour
 
     private void StartHold(double now)
     {
+        FaceLockTarget();
         double stepBeats = StepBeats();
         if (stepBeats <= 0.0) stepBeats = 1.0;
 
@@ -314,13 +318,16 @@ public class playerCombat : MonoBehaviour
             FlushPendingReleaseCounter();
             SetAttackState(now, durationBeats, false);
 
+            double waitSec = currentWeapon.counterEarlyMs * 0.001 + parryLateTolerance;
             pendingReleaseCounter = true;
             counterReleaseDsp = now;
-            pendingReleaseResolveDsp = now + currentWeapon.counterEarlyMs * 0.001 + parryLateTolerance;
+            pendingReleaseResolveDsp = now + waitSec;
             pendingReleaseBaseDmg = baseDmg;
             pendingReleaseLogInfo = $"HoldAttack {timingInfo} x{timingMul:0.00} = {baseDmg:0.0}";
             pendingReleaseRating = holdRating;
             pendingReleaseDetail = holdDetail;
+
+            BeginWeaponAttack(now, durationBeats, baseDmg, waitDamageResolve: true, minActiveSec: waitSec + 0.05);
             return;
         }
 
@@ -335,7 +342,51 @@ public class playerCombat : MonoBehaviour
         else
             NotifyJudge(CueFromRating(holdRating), holdRating, holdDetail);
 
-        ApplyAttackHit(dmg);
+        BeginWeaponAttack(now, durationBeats, dmg);
+    }
+
+    private void FaceLockTarget()
+    {
+        if (lockOn == null || !lockOn.isLockedOn || lockOn.currentTarget == null) return;
+        Vector3 toTarget = lockOn.currentTarget.transform.position - transform.position;
+        toTarget.y = 0f;
+        if (toTarget.sqrMagnitude > 0.001f)
+            transform.rotation = Quaternion.LookRotation(toTarget);
+    }
+
+    private void BeginWeaponAttack(double now, double durationBeats, float damage, bool waitDamageResolve = false, double minActiveSec = 0.0)
+    {
+        FaceLockTarget();
+        if (weaponRig != null)
+        {
+            weaponRig.BeginSwing(now, durationBeats * clock.secPerBeat, damage, waitDamageResolve, minActiveSec);
+            return;
+        }
+
+        if (!waitDamageResolve)
+            ApplyAttackHit(damage);
+    }
+
+    private void ResolveWeaponAttack(float resolvedDamage)
+    {
+        if (weaponRig != null)
+        {
+            weaponRig.ResolvePendingDmg(resolvedDamage);
+            return;
+        }
+        ApplyAttackHit(resolvedDamage);
+    }
+
+    private void CancelWeaponAttack()
+    {
+        if (weaponRig != null)
+            weaponRig.CancelSwing();
+    }
+
+    private void AppluAttackHit(float damage)
+    {
+        enemyBase hitTarget = FindTarget(currentAttackRange, false);
+        if (hitTarget != null) hitTarget.TakeDamage(damage);
     }
 
     //攻撃の当たり判定(プロトタイプ中は距離で判定している。将来的には武器モデルのコライダー判定に差し替える)
@@ -470,11 +521,13 @@ public class playerCombat : MonoBehaviour
         Debug.Log($"SubCharge Release [{currentWeapon.weaponName}] 溜め:{count}回 / 離:{releaseRating}({releaseOffsetMs:+0;-0}ms, x{releaseBonus:0.00} = {dmg:0.0})");
         NotifyJudge(combatCue.ChargeRelease, $"RELEASE ({releaseRating})", $"溜め{count} / {releaseOffsetMs:+0;-0}ms", count);
 
-        ApplyAttackHit(dmg);
+        BeginWeaponAttack(now, durationBeats, dmg);
     }
 
     private void StartParry(double now)
     {
+        FlushPendingReleaseCounter();
+        CancelWeaponAttack();
         holdIsCounter = false;
         parryStartDsp = now;
         parryEndDsp = now + parryWindow;
@@ -514,8 +567,17 @@ public class playerCombat : MonoBehaviour
 
     private void StartRiposte(double now, enemyBase t)
     {
-        stateEndDsp = now + riposteBeats * clock.secPerBeat;
+        CancelWeaponAttack();
+        Vector3 toEnemy = t.transform.position - transform.position;
+        toEnemy.y = 0f;
+        if (toEnemy.sqrMagnitude > 0.001f)
+            transform.rotation = Quaternion.LookRotation(toEnemy);
+
+        double durSec = riposteBeats * clock.secPerBeat;
+        stateEndDsp = now + durSec;
         SetAction(playerAction.Riposte);
+        if (weaponRig != null) weaponRig.BeginRiposte(now, durSec);
+
         Debug.Log("RIPOSTE!");
         NotifyJudge(combatCue.Riposte, "RIPOSTE!");
         float riposteMul = currentWeapon != null ? currentWeapon.riposteMultiplier : 1f;
@@ -579,7 +641,9 @@ public class playerCombat : MonoBehaviour
                 NotifyJudge(combatCue.CounterAttack, "COUNTER READY", $"{diffMs:+0;-0}ms");
                 TakeDamage(taken);
                 if (action != playerAction.Down)
-                    ApplyAttackHit(counterDmg);
+                    ResolveWeaponAttack(counterDmg);
+                else
+                    CancelWeaponAttack();
 
                 return defenceResult.Countered;
             }
@@ -635,6 +699,8 @@ public class playerCombat : MonoBehaviour
         if(hp <= 0f)
         {
             Debug.Log("PLAYER DOWN");
+            pendingReleaseCounter = false;
+            CancelWeaponAttack();
             SetAction(playerAction.Down);
         }
     }

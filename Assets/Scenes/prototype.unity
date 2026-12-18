@@ -998,7 +998,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &879211989
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1213,10 +1213,10 @@ RectTransform:
   - {fileID: 807851932}
   m_Father: {fileID: 315119012}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 180, y: -40}
+  m_SizeDelta: {x: 360, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1290486809
 GameObject:
@@ -1577,10 +1577,10 @@ RectTransform:
   - {fileID: 1989638913}
   m_Father: {fileID: 315119012}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 180, y: -140}
+  m_SizeDelta: {x: 360, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1833266744
 MonoBehaviour:
@@ -2250,6 +2250,7 @@ GameObject:
   - component: {fileID: 2111874068}
   - component: {fileID: 2111874067}
   - component: {fileID: 2111874069}
+  - component: {fileID: 2111874070}
   m_Layer: 0
   m_Name: player
   m_TagString: Untagged
@@ -2331,7 +2332,8 @@ MonoBehaviour:
   playerMoveScript: {fileID: 2111874062}
   bodyRenderer: {fileID: 58597475}
   lockOn: {fileID: 2111874069}
-  currentWeapon: {fileID: 11400000, guid: 566fb32ba1f589743b303d740911fff7, type: 2}
+  weaponRig: {fileID: 0}
+  currentWeapon: {fileID: 11400000, guid: 3647bdffa5f488f4abd2dcedbeae87d9, type: 2}
   attackRange: 2
   attackDamage: 5
   attackBeats: 1
@@ -2554,6 +2556,32 @@ MonoBehaviour:
   stickSwitchThreshold: 0.6
   stickResetThreshold: 0.25
   enableWheelSwitch: 1
+--- !u!114 &2111874070
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2111874061}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e95c81ff0c27104ea594f3c00265c1f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::playerWeapon
+  combat: {fileID: 2111874065}
+  swingPivot: {fileID: 0}
+  gripSocket: {fileID: 0}
+  fallbackMaterial: {fileID: 0}
+  hitLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxStepAngleDeg: 12
+  pivotLocalOffset: {x: 0, y: 0.15, z: 0.15}
+  swingArmReach: 0.45
+  activeDurRatio: 0.65
+  minSwingSec: 0.1
+  maxSwingSec: 0.28
+  poseLerpSpeed: 18
 --- !u!1 &2123436008
 GameObject:
   m_ObjectHideFlags: 0
