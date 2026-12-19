@@ -2,6 +2,7 @@ using JetBrains.Annotations;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Analytics;
 
 [Serializable]
 public struct weaponPose
@@ -238,14 +239,27 @@ public class playerWeapon : MonoBehaviour
 
         int firstSide = (equippedData != null && equippedData.firstSwingFromLeft) ? -1 : 1;
         if (startDsp - lastSwingEndDsp > 0.7)
-            swingSide = 1;
+            swingSide = firstSide;
         else
             swingSide = -swingSide;
 
-        double rawActive = attackDurSec * activeDurRatio;
-        double clampedActive = Math.Max(minSwingSec, Math.Min(maxSwingSec, rawActive));
+        float ratio = equippedData != null ? equippedData.swingDurRatio : activeDurRatio;
+        float minS = equippedData != null ? equippedData.minSwingSec : minSwingSec;
+        float maxS = equippedData != null ? Mathf.Max(minS, equippedData.maxSwingSec) : maxSwingSec;
+
+        double rawActive = attackDurSec * ratio;
+        double clampedActive = Math.Max(minS, Math.Min(minS, rawActive));
         swingActiveSec = Math.Max(clampedActive, minActiveSec);
 
+        activeSwingAnimHash = 0;
+        if (useAnimator && motionAnimator != null)
+        {
+            if (swingSide < 0 && hasAnimAttackL) activeSwingAnimHash = hashAttackL;
+            else if (hasAnimAttackR) activeSwingAnimHash = hashAttackR;
+            else if (hasAnimAttackL) activeSwingAnimHash = hashAttackL;
+        }
+
+        currentLoopAnimHash = 0;
         swingStartDsp = startDsp;
         lastSwingEndDsp = startDsp + swingActiveSec;
         currentDmg = dmg;
@@ -277,6 +291,7 @@ public class playerWeapon : MonoBehaviour
     public void BeginRiposte(double startDsp, double durSec)
     {
         CancelSwing();
+        currentLoopAnimHash = 0;
         isRiposting = true;
         riposteStartDsp = startDsp;
         riposteDurSec = Math.Max(0.15, durSec);
@@ -288,6 +303,7 @@ public class playerWeapon : MonoBehaviour
         inFollowThrough = false;
         isRiposting = false;
         waitingDmgResolve = false;
+        activeSwingAnimHash = 0;
         pendingHitEnemies.Clear();
         hitEnemies.Clear();
         if (activeHitbox != null) activeHitbox.isActive = false;
@@ -309,7 +325,7 @@ public class playerWeapon : MonoBehaviour
             return;
         }
 
-        if (activeHitbox != null && activeHitbox)
+        if (activeHitbox != null && activeHitbox.isActive)
             activeHitbox.isActive = false;
 
         if (isRiposting)
@@ -327,8 +343,7 @@ public class playerWeapon : MonoBehaviour
         {
             if (combat.action == playerAction.Attack)
             {
-                float arc = equippedData != null ? equippedData.swingArcDeg : 120f;
-                ApplySwingPose(1f, arc);
+                EvaluateSwingAt(1f);
                 return;
             }
             inFollowThrough = false;
@@ -344,20 +359,29 @@ public class playerWeapon : MonoBehaviour
         float arc = equippedData != null ? equippedData.swingArcDeg : 120f;
 
         float fromT = lastEvaluatedT < 0f ? 0f : lastEvaluatedT;
-        float angleDelta = Mathf.Abs(EaseOutCubic(t) - EaseOutCubic(fromT)) * arc;
-        int steps = Mathf.Max(1, Mathf.CeilToInt(angleDelta / Mathf.Max(4f, maxStepAngleDeg)));
+        float angleDelta = Mathf.Abs(EvaluateCurve(t) - EvaluateCurve(fromT)) * arc;
+        int angleSteps = Mathf.CeilToInt(angleDelta / Mathf.Max(4f, maxStepAngleDeg));
+        int timeSteps = Mathf.CeilToInt(Mathf.Abs(t - fromT) / 0.08f);
+        int steps = Mathf.Max(1, Mathf.Max(angleSteps, timeSteps));
 
-        if (activeHitbox != null) activeHitbox.isActive = true;
+        float hitStart = equippedData != null ? equippedData.hitStartNorm : 0.05f;
+        float hitEnd = equippedData != null ? Mathf.Max(hitStart, equippedData.hitEndNorm);
 
         for (int s = 1; s <= steps; s++)
         {
             float subT = (lastEvaluatedT < 0f && steps == 1) ? t : Mathf.Lerp(fromT, t, (float)s / steps);
-            ApplySwingPose(subT, arc);
-            Physics.SyncTransforms();
+            EvaluateSwingAt(subT);
 
-            if (activeHitbox != null)
+            bool inWindow = subT >= hitStart && subT <= hitEnd;
+            if (inWindow && activeHitbox != null)
+            {
+                activeHitbox.isActive = true;
+                Physics.SyncTransforms();
                 activeHitbox.CheckHits(transform, overlapBuffer, hitLayerMask, hitEnemies, OnEnemyHit);
+            }
         }
+
+        if (activeHitbox != null) activeHitbox.isActive = (t >= hitStart && t <= hitEnd) && (elapsed < swingActiveSec);
 
         lastEvaluatedT = t;
 
@@ -367,6 +391,44 @@ public class playerWeapon : MonoBehaviour
             if (activeHitbox != null) activeHitbox.isActive = false;
             inFollowThrough = true;
         }
+    }
+
+    private void EvaluateSwingAt(float normT)
+    {
+        if (activeSwingAnimHash != 0 && motionAnimator != null)
+        {
+            if (!motionAnimator.enabled) motionAnimator.enabled = true;
+            motionAnimator.speed = 0f;
+            motionAnimator.Play(activeSwingAnimHash, 0, Mathf.Clamp01(normT));
+            motionAnimator.Update(0f);
+            return;
+        }
+
+        if (motionAnimator != null && motionAnimator.enabled)
+            motionAnimator.enabled = false;
+
+        float curved = EvaluateCurve(normT);
+        float arcDeg = equippedData != null ? equippedData.swingArcDeg : 120f;
+        float tiltDeg = equippedData != null ? equippedData.slashTiltDeg : 15f;
+
+        float halfArc = arcDeg * 0.5f;
+        float yaw = Mathf.Lerp(halfArc * swingSide, -halfArc * swingSide, curved);
+        float planeTilt = tiltDeg * swingSide;
+
+        swingPivot.localPosition = pivotLocalOffset;
+        swingPivot.localRotation = Quaternion.Euler(0f, 0f, planeTilt) * Quaternion.Euler(0f, yaw, 0f);
+        gripSocket.localPosition = new Vector3(0f, 0f, swingArmReach);
+        gripSocket.localRotation = Quaternion.identity;
+    }
+
+    private float EvaluateCurve(float normT)
+    {
+        float clamped = Mathf.Clamp01(normT);
+        if (equippedData != null && equippedData.swingCurve != null && equippedData.swingCurve.length > 0)
+            return equippedData.swingCurve.Evaluate(clamped);
+
+        float inv = 1f - clamped;
+        return 1f - inv * inv * inv;
     }
 
     private void OnEnemyHit(enemyBase enemy)
@@ -382,25 +444,23 @@ public class playerWeapon : MonoBehaviour
         enemy.TakeDamage(currentDmg);
     }
 
-    private void ApplySwingPose(float normT, float arcDeg)
-    {
-        float eased = EaseOutCubic(normT);
-        float halfArc = arcDeg * 0.5f;
-        float startYaw = halfArc * swingSide;
-        float endYaw = -halfArc * swingSide;
-        float yaw = Mathf.Lerp(startYaw, endYaw, eased);
-        float roll = -12f * swingSide;
-
-        swingPivot.localPosition = pivotLocalOffset;
-        swingPivot.localRotation = Quaternion.Euler(0f, yaw, roll);
-        gripSocket.localPosition = new Vector3(0f, 0f, swingArmReach);
-        gripSocket.localRotation = Quaternion.identity;
-    }
-
     private void ApplyRipostePose(double now)
     {
         float u = Mathf.Clamp01((float)((now - riposteStartDsp) / riposteDurSec));
-        float thrustT = u < 0.35f ? EaseOutCubic(u / 0.35f) : 1f - Mathf.Clamp01((u - 0.35f) / 0.65f) * 0.45f;
+
+        if (useAnimator && motionAnimator != null && hasAnimRiposte)
+        {
+            if (!motionAnimator.enabled) motionAnimator.enabled = true;
+            motionAnimator.speed = 0f;
+            motionAnimator.Play(hashRiposte, 0, u);
+            motionAnimator.Update(0f);
+            return;
+        }
+
+        if (motionAnimator != null && motionAnimator.enabled)
+            motionAnimator.enabled = false;
+
+        float thrustT = u < 0.35f ? (1f - Mathf.Pow(1f - u / 0.35f, 3f)) : 1f - Mathf.Clamp01((u - 0.35f) / 0.65f) * 0.45f;
         float reachZ = Mathf.Lerp(0.20f, swingArmReach + 0.35f, thrustT);
 
         swingPivot.localPosition = pivotLocalOffset;
@@ -465,9 +525,48 @@ public class playerWeapon : MonoBehaviour
         gripSocket.localRotation = Quaternion.Slerp(gripSocket.localRotation, targetGripRot, lerp);
     }
 
+    private bool TryGetActionAnimHash(out int hash)
+    {
+        hash = 0;
+        switch (combat.action)
+        {
+            case playerAction.Free:
+                if (hasAnimIdle) { hash = hashIdle; return true; }
+                return false;
+
+            case playerAction.Holding:
+                if (equippedData != null && equippedData.counterType == counterTrigger.OnRelease && hasAnimIaiHold) { hash = hashIaiHold; return true; }
+                if (combat.isCounterReady && hasAnimHoldCounter) { hash = hashHoldCounter; return true; }
+                if (hasAnimHold) { hash = hashHold; return true; }
+                return false;
+
+            case playerAction.SubCharging:
+                if (hasAnimSubCharge) { hash = hashSubCharge; return true; }
+                return false;
+
+            case playerAction.Guard:
+                if (hasAnimGuard) { hash = hashGuard; return true; }
+                return false;
+
+            case playerAction.Parry:
+                if (hasAnimParry) { hash = hashParry; return true; }
+                return false;
+
+            case playerAction.Recovery:
+                if (hasAnimRecovery) { hash = hashRecovery; return true; }
+                return false;
+
+            case playerAction.Down:
+                if (hasAnimDown) { hash = hashDown; return true; }
+                return false;
+        }
+        return false;
+    }
+
     public void SyncWeapon(weaponData data)
     {
         EnsureSockets();
+        ClearEditorPreviewWeapon();
         CancelSwing();
 
         if (currentModelInstance != null)
@@ -478,6 +577,7 @@ public class playerWeapon : MonoBehaviour
         }
 
         equippedData = data;
+        ApplyAnimatorForWeapon(data);
 
         if (data != null && data.weaponPrefab != null)
         {
@@ -498,58 +598,85 @@ public class playerWeapon : MonoBehaviour
         }
     }
 
+    private void ApplyAnimatorForWeapon(weaponData data)
+    {
+        hasAnimIdle = hasAnimHold = hasAnimHoldCounter = hasAnimIaiHold = hasAnimSubCharge = false;
+        hasAnimAttackR = hasAnimAttackL = hasAnimGuard = hasAnimParry = hasAnimRecovery = hasAnimRiposte = hasAnimDown = false;
+        hasChargeRatioParam = false;
+        currentLoopAnimHash = 0;
+
+        if (motionAnimator == null) return;
+
+        RuntimeAnimatorController ctrl = (data != null && data.animatorOverride != null)
+            ? data.animatorOverride : defaultController;
+
+        motionAnimator.runtimeAnimatorController = ctrl;
+        if (!useAnimator || ctrl == null)
+        {
+            motionAnimator.enabled = false;
+            return;
+        }
+
+        motionAnimator.enabled = true;
+        motionAnimator.Rebind();
+
+        hasAnimIdle = motionAnimator.HasState(0, hashIdle);
+        hasAnimHold = motionAnimator.HasState(0, hashHold);
+        hasAnimHoldCounter = motionAnimator.HasState(0, hashHoldCounter);
+        hasAnimIaiHold = motionAnimator.HasState(0, hashIaiHold);
+        hasAnimSubCharge = motionAnimator.HasState(0, hashSubCharge);
+        hasAnimAttackR = motionAnimator.HasState(0, hashAttackR);
+        hasAnimAttackL = motionAnimator.HasState(0, hashAttackL);
+        hasAnimGuard = motionAnimator.HasState(0, hashGuard);
+        hasAnimParry = motionAnimator.HasState(0, hashParry);
+        hasAnimRecovery = motionAnimator.HasState(0, hashRecovery);
+        hasAnimRiposte = motionAnimator.HasState(0, hashRiposte);
+        hasAnimDown = motionAnimator.HasState(0, hashDown);
+
+        AnimatorControllerParameter[] parameters = motionAnimator.parameters;
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            if (parameters[i].nameHash == hashChargeRatio && parameters[i].type == AnimatorControllerParameterType.Float)
+            {
+                hasChargeRatioParam = true;
+                break;
+            }
+        }
+    }
+
     private GameObject BuildFallbackModel(weaponData data)
     {
         float length = data != null ? Mathf.Max(0.25f, data.bladeLength) : 1.0f;
-        bool isHeavy = length >= 1.5f;
-        float bladeWidth = isHeavy ? 0.16f : (length >= 1.2f ? 0.05f : 0.08f);
-        float guardWidth = isHeavy ? 0.34f : (length <= 0.6f ? 0.14f : 0.22f);
-        float gripLen = isHeavy ? 0.32f : (length <= 0.6f ? 0.14f : 0.18f);
-
         GameObject root = new GameObject(data != null ? $"auto_{data.weaponName}" : "auto_weapon");
         root.transform.SetParent(gripSocket, false);
         root.transform.localPosition = Vector3.zero;
         root.transform.localRotation = Quaternion.identity;
         root.transform.localScale = Vector3.one;
 
+        GameObject blade = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        blade.name = "blade";
+        blade.transform.SetParent(root.transform, false);
+        blade.transform.localPosition = new Vector3(0f, 0f, length * 0.5f);
+        blade.transform.localScale = new Vector3(0.08f, 0.035f, length);
+
+        Collider col = blade.GetComponent<Collider>();
+        if (col != null) { col.enabled = false; Destroy(col); }
+
         Material mat = GetOrCreateFallbackMaterial();
-
-        CreatePartCube("grip", root.transform, new Vector3(0f, 0f, -gripLen * 0.4f), new Vector3(0.04f, 0.04f, gripLen), mat);
-        CreatePartCube("grip", root.transform, new Vector3(0f, 0f, 0.03f), new Vector3(guardWidth, 0.06f, 0.04f), mat);
-
-        float bladeLen = Mathf.Max(0.15f, length - 0.05f);
-        CreatePartCube("blade", root.transform, new Vector3(0f, 0f, 0.05f + bladeLen * 0.5f), new Vector3(bladeWidth, 0.035f, bladeLen), mat);
+        if (mat != null)
+        {
+            Renderer r = blade.GetComponent<Renderer>();
+            if (r != null) r.sharedMaterial = mat;
+        }
 
         BoxCollider box = root.AddComponent<BoxCollider>();
         box.isTrigger = true;
         box.center = new Vector3(0f, 0f, length * 0.5f);
-        box.size = new Vector3(isHeavy ? 0.36f : 0.28f, 0.35f, length);
+        box.size = new Vector3(0.28f, 0.35f, length);
 
         activeHitbox = root.AddComponent<weaponHitbox>();
         activeHitbox.SetupFallbackCollider(box);
         return root;
-    }
-
-    private void CreatePartCube(string partName, Transform parent, Vector3 localPos, Vector3 localScale, Material mat)
-    {
-        GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        cube.name = partName;
-        cube.transform.SetParent(parent, false);
-        cube.transform.localPosition = localPos;
-        cube.transform.localRotation = Quaternion.identity;
-        cube.transform.localScale = localScale;
-
-        Collider col = cube.GetComponent<Collider>();
-        if (col != null)
-        {
-            col.enabled = false;
-            Destroy(col);
-        }
-        if (mat != null)
-        {
-            Renderer r = cube.GetComponent<Renderer>();
-            if (r != null) r.sharedMaterial = mat;
-        }
     }
 
     private Material GetOrCreateFallbackMaterial()
@@ -567,9 +694,10 @@ public class playerWeapon : MonoBehaviour
         return runtimeFallbackMat;
     }
 
-    private static float EaseOutCubic(float x)
+    private static void DestroySafe(UnityEngine.Object @object)
     {
-        float inv = 1f - Mathf.Clamp01(x);
-        return 1f - inv * inv * inv;
+        if (obj == null) return;
+        if (Application.isPlaying) Destroy(obj);
+        else DestroyImmediate(obj);
     }
 }
